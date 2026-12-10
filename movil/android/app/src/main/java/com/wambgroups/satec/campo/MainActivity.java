@@ -6,22 +6,32 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Insets;
+import android.graphics.Typeface;
+import android.hardware.usb.UsbDevice;
+import android.hardware.usb.UsbInterface;
+import android.hardware.usb.UsbManager;
 import android.net.ConnectivityManager;
 import android.net.LinkAddress;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.text.format.Formatter;
 import android.util.JsonWriter;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -39,13 +49,19 @@ import java.io.OutputStreamWriter;
 import java.net.HttpURLConnection;
 import java.net.Inet4Address;
 import java.net.InetAddress;
+import java.net.NetworkInterface;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -53,7 +69,9 @@ import java.util.concurrent.Executors;
 import java.util.zip.GZIPOutputStream;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.0";
+    static final String VERSION = "1.1.0";
+    static final String[] MESES = {"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto",
+            "Septiembre", "Octubre", "Noviembre", "Diciembre"};
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
@@ -67,6 +85,20 @@ public class MainActivity extends Activity {
     private LinearLayout filesList;
     private File lastFile;
     private volatile boolean busy;
+    private ConnectivityManager.NetworkCallback ethCallback, watchCallback;
+    private String netAdvice = "";
+    private Pending pending;
+    private final List<CheckBox> monthChecks = new ArrayList<>();
+
+    /** Lectura del reloj en memoria mientras se eligen los meses. */
+    private static class Pending {
+        String ip, serial, platform, devName, fw, label, notes;
+        int port;
+        long t0;
+        List<ZkClient.User> users;
+        List<ZkClient.Record> records;
+        final TreeMap<String, int[]> months = new TreeMap<>(Collections.reverseOrder());
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -118,6 +150,13 @@ public class MainActivity extends Activity {
         ((TextView) findViewById(R.id.version)).setText("SATEC Campo v" + VERSION + " · Wamb Groups");
 
         findViewById(R.id.btn_refresh_net).setOnClickListener(v -> refreshNetwork());
+        netStatus.setOnClickListener(v -> toastDialog("Conexión con el reloj", netAdvice));
+        ipInput.setOnFocusChangeListener((v, has) -> { if (!has) refreshNetwork(); });
+        findViewById(R.id.month_all).setOnClickListener(v -> checkMonths(Integer.MAX_VALUE));
+        findViewById(R.id.month_last3).setOnClickListener(v -> checkMonths(3));
+        findViewById(R.id.month_none).setOnClickListener(v -> checkMonths(0));
+        findViewById(R.id.month_save).setOnClickListener(v -> saveMonths());
+        findViewById(R.id.month_cancel).setOnClickListener(v -> cancelMonths());
         testBtn.setOnClickListener(v -> run(false));
         downloadBtn.setOnClickListener(v -> run(true));
         findViewById(R.id.btn_send).setOnClickListener(v -> { if (lastFile != null) sendToSatec(lastFile); });
@@ -134,6 +173,46 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refreshNetwork();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        // Pide a Android que mantenga activa la red del adaptador aunque no tenga internet
+        // (si no, la apaga y se queda solo con Wi-Fi/datos).
+        try {
+            ethCallback = netCallback();
+            cm.requestNetwork(new NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
+                    .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .build(), ethCallback);
+        } catch (Exception e) {
+            ethCallback = null;
+        }
+        try {
+            watchCallback = netCallback();
+            cm.registerNetworkCallback(new NetworkRequest.Builder()
+                    .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), watchCallback);
+        } catch (Exception e) {
+            watchCallback = null;
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        for (ConnectivityManager.NetworkCallback c : new ConnectivityManager.NetworkCallback[]{ethCallback, watchCallback}) {
+            if (c != null) try { cm.unregisterNetworkCallback(c); } catch (Exception ignored) { }
+        }
+        ethCallback = watchCallback = null;
+        super.onStop();
+    }
+
+    private ConnectivityManager.NetworkCallback netCallback() {
+        return new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network n) { ui.post(MainActivity.this::refreshNetwork); }
+            @Override public void onLost(Network n) { ui.post(MainActivity.this::refreshNetwork); }
+            @Override public void onLinkPropertiesChanged(Network n, LinkProperties lp) { ui.post(MainActivity.this::refreshNetwork); }
+        };
     }
 
     @Override
@@ -161,44 +240,153 @@ public class MainActivity extends Activity {
         return null;
     }
 
+    private static boolean sameSubnet(LinkAddress la, String ip) {
+        if (la == null || ip == null) return false;
+        try {
+            byte[] a = la.getAddress().getAddress();
+            byte[] b = InetAddress.getByName(ip).getAddress();
+            if (b.length != 4) return false;
+            int prefix = la.getPrefixLength();
+            for (int i = 0; i < 4; i++) {
+                int bits = Math.max(0, Math.min(8, prefix - i * 8));
+                int mask = bits == 0 ? 0 : (0xFF << (8 - bits)) & 0xFF;
+                if ((a[i] & mask) != (b[i] & mask)) return false;
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private String typedClockIp() {
+        String ip = ipInput == null ? "" : ipInput.getText().toString().trim();
+        return ip.matches("\\d{1,3}(\\.\\d{1,3}){3}") ? ip : null;
+    }
+
+    /** Adaptadores USB conectados: nombre y si parecen de red. */
+    private List<String[]> usbDevices() {
+        List<String[]> out = new ArrayList<>();
+        try {
+            UsbManager um = getSystemService(UsbManager.class);
+            if (um == null) return out;
+            for (UsbDevice d : um.getDeviceList().values()) {
+                if (d.getDeviceClass() == 9) continue; // hub
+                int v = d.getVendorId();
+                boolean net = v == 0x0BDA || v == 0x0B95 || v == 0x0424 || v == 0x2001 || v == 0x13B1 || v == 0x17EF
+                        || v == 0x2357 || v == 0x0FE6 || v == 0x045E || v == 0x05AC || v == 0x1A86 || v == 0x9710;
+                for (int i = 0; i < d.getInterfaceCount(); i++) {
+                    UsbInterface it = d.getInterface(i);
+                    if (it.getInterfaceClass() == 2 && (it.getInterfaceSubclass() == 6 || it.getInterfaceSubclass() == 13)) net = true;
+                }
+                String name = d.getProductName();
+                if (name == null || name.trim().isEmpty()) name = String.format(Locale.US, "USB %04X:%04X", v, d.getProductId());
+                out.add(new String[]{name.trim(), net ? "1" : "0"});
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    /** Interfaz de red cableada creada por Android (eth0, usb0…), aunque no tenga IP. */
+    private String wiredInterface() {
+        Set<String> taken = new HashSet<>(); // interfaces de Wi-Fi o datos móviles (en algunos equipos se llaman eth0)
+        for (Network n : cm.getAllNetworks()) {
+            NetworkCapabilities c = cm.getNetworkCapabilities(n);
+            LinkProperties lp = cm.getLinkProperties(n);
+            if (c != null && lp != null && lp.getInterfaceName() != null && !c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
+                taken.add(lp.getInterfaceName());
+            }
+        }
+        try {
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                String n = ni.getName();
+                if (taken.contains(n)) continue;
+                if ((n.startsWith("eth") || n.startsWith("enx") || n.startsWith("usb")) && ni.isUp()) return n;
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
     private void refreshNetwork() {
         Network eth = findNetwork(NetworkCapabilities.TRANSPORT_ETHERNET);
         Network wifi = findNetwork(NetworkCapabilities.TRANSPORT_WIFI);
         LinkAddress e = ipv4(eth), w = ipv4(wifi);
+        String clock = typedClockIp();
+        String iface = wiredInterface();
+        List<String[]> usb = usbDevices();
+        String usbNet = null, usbOther = null;
+        for (String[] d : usb) {
+            if ("1".equals(d[1])) usbNet = d[0];
+            else if (usbOther == null) usbOther = d[0];
+        }
+        String sug = clock != null ? suggestIpFor(clock) : "192.168.0.200";
+        String routerHelp = "\n\nSolución segura: un router pequeño (de viaje). Conecta el reloj al router con el cable y el celular a su Wi-Fi "
+                + "(o también por cable). Configura el router con una IP de la misma red del reloj (ej. reloj 192.168.0.7 → router 192.168.0.1) "
+                + "y con DHCP activo. Si Android avisa «Wi-Fi sin internet», elige mantener la conexión. La app detecta sola por dónde llegar al reloj.";
         StringBuilder sb = new StringBuilder();
         if (e != null) {
             sb.append("● Cable de red conectado · IP ").append(e.getAddress().getHostAddress()).append("/").append(e.getPrefixLength());
+            if (clock != null && !sameSubnet(e, clock)) {
+                sb.append("\n⚠ El reloj ").append(clock).append(" está en otra red.");
+                netAdvice = "El adaptador funciona y recibió la IP " + e.getAddress().getHostAddress() + "/" + e.getPrefixLength()
+                        + ", pero el reloj " + clock + " está en otra red.\n\nRevisa la IP del reloj o usa una IP del celular como " + sug + "." + routerHelp;
+            } else {
+                netAdvice = "Todo listo: el adaptador tiene IP " + e.getAddress().getHostAddress() + ". Pulsa «Probar» para verificar el reloj.";
+            }
+        } else if (eth != null || iface != null) {
+            sb.append("◐ Adaptador conectado").append(iface != null ? " (" + iface + ")" : "").append(", pero sin IP.\nToca aquí para ver cómo resolverlo.");
+            netAdvice = "Android sí reconoce el adaptador, pero nadie le asignó una IP: los relojes ZKTeco no reparten IPs (no tienen DHCP), "
+                    + "y Android no deja que las apps pongan una IP fija.\n\n"
+                    + "Opción 1 — Si tu celular tiene Ajustes → Conexiones / Red → Ethernet (algunos Samsung, Xiaomi o tablets): "
+                    + "elige IP estática " + sug + ", máscara 255.255.255.0 (prefijo 24), puerta de enlace vacía o la del reloj."
+                    + "\n\nOpción 2 — Conecta el adaptador a un switch o punto de red de la sede que tenga router: el celular recibirá IP de esa red."
+                    + routerHelp;
+        } else if (usbNet != null) {
+            sb.append("◐ Se detecta «").append(usbNet).append("», pero Android no lo activó como red.\nToca aquí para ver qué hacer.");
+            netAdvice = "El celular ve el adaptador «" + usbNet + "», pero el sistema no creó la red. Suele pasar cuando el celular no trae "
+                    + "controlador para ese chip.\n\n• Desconecta y vuelve a conectar el adaptador con el cable ya puesto al reloj.\n"
+                    + "• Reinicia el celular con el adaptador conectado.\n"
+                    + "• Prueba otro adaptador: los de chip Realtek RTL8153 o ASIX AX88179 son los más compatibles con Android." + routerHelp;
+        } else if (usbOther != null) {
+            sb.append("○ Hay un dispositivo USB («").append(usbOther).append("») pero no es un adaptador de red reconocido.\nToca aquí para ver qué hacer.");
+            netAdvice = "El celular detecta «" + usbOther + "», pero no parece un adaptador de red, o su parte de red no se activó.\n\n"
+                    + "• Si es un hub con varios puertos, conéctalo antes de abrir la app y con el cable de red ya puesto.\n"
+                    + "• Prueba un adaptador USB-C a red sencillo (chip Realtek RTL8153 o ASIX AX88179)." + routerHelp;
         } else {
-            sb.append("○ Sin cable de red con IP. Conecta el adaptador o usa la misma Wi-Fi del reloj.");
+            sb.append("○ No se detecta ningún adaptador. Toca aquí para ver qué revisar.");
+            netAdvice = "El celular no ve nada conectado por USB.\n\n"
+                    + "• En Xiaomi, Redmi, Poco, Oppo, Realme, Vivo y Honor activa «OTG» en Ajustes (se apaga solo tras unos minutos).\n"
+                    + "• Revisa que el conector USB-C entre completo y prueba girarlo.\n"
+                    + "• Algunos celulares económicos no admiten adaptadores de red." + routerHelp;
         }
-        sb.append("\n").append(w != null ? "● Wi-Fi · IP " + w.getAddress().getHostAddress() : "○ Wi-Fi desconectado");
+        sb.append("\n").append(w != null ? "● Wi-Fi · IP " + w.getAddress().getHostAddress()
+                + (clock != null && sameSubnet(w, clock) ? " · misma red del reloj ✓" : "") : "○ Wi-Fi desconectado");
         netStatus.setText(sb.toString());
     }
 
-    /** Red para hablar con el reloj: el cable si tiene IP, si no la red por defecto. */
-    private Network clockNetwork() {
+    /** Red por la que se llega al reloj: la que esté en su misma subred (cable primero), si no el cable con IP, si no la de por defecto. */
+    private Network clockNetwork(String clockIp) {
         Network eth = findNetwork(NetworkCapabilities.TRANSPORT_ETHERNET);
+        if (sameSubnet(ipv4(eth), clockIp)) return eth;
+        for (Network n : cm.getAllNetworks()) {
+            if (sameSubnet(ipv4(n), clockIp)) return n;
+        }
         return ipv4(eth) != null ? eth : null;
     }
 
-    private String subnetWarning(String clockIp) {
-        LinkAddress e = ipv4(findNetwork(NetworkCapabilities.TRANSPORT_ETHERNET));
-        if (e == null) return null;
+    private String subnetWarning(String clockIp, Network net) {
+        LinkAddress e = ipv4(net);
+        if (e == null || sameSubnet(e, clockIp)) return null;
+        return "El celular tiene la IP " + e.getAddress().getHostAddress() + "/" + e.getPrefixLength()
+                + " y el reloj " + clockIp + ": no están en la misma red. Cambia la IP del cable del celular "
+                + "(por ejemplo a " + suggestIpFor(clockIp) + ") o usa un router.";
+    }
+
+    private static String suggestIpFor(String clockIp) {
         try {
-            byte[] a = e.getAddress().getAddress();
-            byte[] b = InetAddress.getByName(clockIp).getAddress();
-            int prefix = e.getPrefixLength();
-            for (int i = 0; i < 4; i++) {
-                int bits = Math.max(0, Math.min(8, prefix - i * 8));
-                int mask = bits == 0 ? 0 : (0xFF << (8 - bits)) & 0xFF;
-                if ((a[i] & mask) != (b[i] & mask)) {
-                    return "El celular tiene la IP " + e.getAddress().getHostAddress() + "/" + prefix
-                            + " y el reloj " + clockIp + ": no están en la misma red. Cambia la IP del cable del celular "
-                            + "(por ejemplo a " + suggestIp(b) + ") o usa un router.";
-                }
-            }
-        } catch (Exception ignored) { }
-        return null;
+            return suggestIp(InetAddress.getByName(clockIp).getAddress());
+        } catch (Exception e) {
+            return "192.168.0.200";
+        }
     }
 
     private static String suggestIp(byte[] clock) {
@@ -221,13 +409,14 @@ public class MainActivity extends Activity {
         prefs.edit().putString("ip", ip).putString("port", String.valueOf(port)).putString("pass", String.valueOf(pass))
                 .putString("label", label).apply();
 
-        String warn = subnetWarning(ip);
+        final Network net = clockNetwork(ip);
+        String warn = subnetWarning(ip, net);
         busy = true;
         setButtons(false);
         resultCard.setVisibility(View.GONE);
         progressCard.setVisibility(View.VISIBLE);
+        findViewById(R.id.month_card).setVisibility(View.GONE);
         progress(download ? "Conectando con el reloj…" : "Probando conexión…", 2, true);
-        final Network net = clockNetwork();
 
         worker.execute(() -> {
             long t0 = System.currentTimeMillis();
@@ -257,19 +446,22 @@ public class MainActivity extends Activity {
                                 Formatter.formatShortFileSize(this, done), Formatter.formatShortFileSize(this, total)), pct, false);
                     });
                     zk.enable();
-                    progress("Guardando archivo…", 94, false);
-                    File f = writePackage(ip, port, serial, platform, devName, fw, label, notes, users, records);
-                    String first = null, last = null;
+                    progress("Ordenando por meses…", 96, false);
+                    Pending p = new Pending();
+                    p.ip = ip; p.port = port; p.serial = serial; p.platform = platform; p.devName = devName; p.fw = fw;
+                    p.label = label; p.notes = notes; p.t0 = t0; p.users = users; p.records = records;
+                    Map<String, Set<String>> people = new HashMap<>();
                     for (ZkClient.Record r : records) {
-                        if (first == null || r.timestamp.compareTo(first) < 0) first = r.timestamp;
-                        if (last == null || r.timestamp.compareTo(last) > 0) last = r.timestamp;
+                        String m = r.timestamp.substring(0, 7);
+                        int[] c = p.months.get(m);
+                        if (c == null) p.months.put(m, c = new int[2]);
+                        c[0]++;
+                        Set<String> set = people.get(m);
+                        if (set == null) people.put(m, set = new HashSet<>());
+                        set.add(r.userId);
                     }
-                    long secs = (System.currentTimeMillis() - t0) / 1000;
-                    final String msg = "Descarga completa ✓\n\n" + users.size() + " empleados · " + records.size() + " marcaciones"
-                            + (first != null ? "\nDel " + first.substring(0, 10) + " al " + last.substring(0, 10) : "")
-                            + "\nReloj " + nz(serial, ip) + " · " + secs + " s\nArchivo: " + f.getName()
-                            + " (" + Formatter.formatShortFileSize(this, f.length()) + ")";
-                    ui.post(() -> finish(msg, f));
+                    for (Map.Entry<String, int[]> en : p.months.entrySet()) en.getValue()[1] = people.get(en.getKey()).size();
+                    ui.post(() -> showMonths(p));
                 } finally {
                     zk.enable();
                 }
@@ -285,15 +477,156 @@ public class MainActivity extends Activity {
         });
     }
 
+    // ── Elegir meses ────────────────────────────────────────────────────────
+    private static String monthName(String ym) {
+        int m = Integer.parseInt(ym.substring(5, 7));
+        return MESES[m - 1] + " " + ym.substring(0, 4);
+    }
+
+    private static String thousands(int n) {
+        return String.format(Locale.US, "%,d", n).replace(',', ' ');
+    }
+
+    private void showMonths(Pending p) {
+        progressCard.setVisibility(View.GONE);
+        if (p.records.isEmpty()) {
+            pending = p;
+            writeSelected(new HashSet<>());
+            return;
+        }
+        pending = p;
+        LinearLayout list = findViewById(R.id.month_list);
+        list.removeAllViews();
+        monthChecks.clear();
+        int muted = getColor(R.color.muted);
+        for (Map.Entry<String, int[]> en : p.months.entrySet()) {
+            CheckBox cb = new CheckBox(this);
+            SpannableStringBuilder t = new SpannableStringBuilder(monthName(en.getKey()));
+            t.setSpan(new StyleSpan(Typeface.BOLD), 0, t.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            int st = t.length();
+            t.append("\n").append(thousands(en.getValue()[0])).append(" marcaciones · ")
+                    .append(String.valueOf(en.getValue()[1])).append(" personas");
+            t.setSpan(new ForegroundColorSpan(muted), st, t.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            cb.setText(t);
+            cb.setTag(en.getKey());
+            cb.setTextSize(14);
+            cb.setPadding(cb.getPaddingLeft() + 12, 14, 0, 14);
+            cb.setOnCheckedChangeListener((b, c) -> updateMonthSummary());
+            monthChecks.add(cb);
+            list.addView(cb);
+        }
+        ((TextView) findViewById(R.id.month_info)).setText("Se leyeron " + thousands(p.records.size()) + " marcaciones de "
+                + p.months.size() + (p.months.size() == 1 ? " mes" : " meses") + " y " + p.users.size()
+                + " empleados. Marca los meses que quieres llevar a SATEC.");
+        String saved = prefs.getString("months_pick", "all");
+        checkMonths("3".equals(saved) ? 3 : "1".equals(saved) ? 1 : Integer.MAX_VALUE);
+        findViewById(R.id.month_card).setVisibility(View.VISIBLE);
+        findViewById(R.id.month_card).requestFocus();
+        View card = findViewById(R.id.month_card);
+        card.post(() -> ((android.widget.ScrollView) findViewById(R.id.root)).smoothScrollTo(0, card.getTop() - 24));
+    }
+
+    private void checkMonths(int newest) {
+        for (int i = 0; i < monthChecks.size(); i++) monthChecks.get(i).setChecked(i < newest);
+        updateMonthSummary();
+    }
+
+    private Set<String> selectedMonths() {
+        Set<String> sel = new HashSet<>();
+        for (CheckBox cb : monthChecks) if (cb.isChecked()) sel.add((String) cb.getTag());
+        return sel;
+    }
+
+    private void updateMonthSummary() {
+        if (pending == null) return;
+        int n = 0;
+        Set<String> sel = selectedMonths();
+        for (String m : sel) n += pending.months.get(m)[0];
+        TextView t = findViewById(R.id.month_summary);
+        t.setText(sel.isEmpty() ? "Ningún mes elegido" : "Se guardarán " + thousands(n) + " marcaciones de " + sel.size()
+                + (sel.size() == 1 ? " mes" : " meses"));
+        Button save = findViewById(R.id.month_save);
+        save.setEnabled(!sel.isEmpty());
+        save.setAlpha(sel.isEmpty() ? .5f : 1f);
+    }
+
+    private void saveMonths() {
+        Set<String> sel = selectedMonths();
+        if (sel.isEmpty() || pending == null) return;
+        int total = pending.months.size();
+        prefs.edit().putString("months_pick", sel.size() == total ? "all" : sel.size() == 3 ? "3" : sel.size() == 1 ? "1" : "all").apply();
+        findViewById(R.id.month_card).setVisibility(View.GONE);
+        writeSelected(sel.size() == total ? null : sel);
+    }
+
+    private void cancelMonths() {
+        new AlertDialog.Builder(this).setMessage("¿Descartar lo leído del reloj? No se guardará ningún archivo.")
+                .setPositiveButton("Descartar", (d, w) -> {
+                    pending = null;
+                    findViewById(R.id.month_card).setVisibility(View.GONE);
+                    busy = false;
+                    setButtons(true);
+                })
+                .setNegativeButton("Volver", null).show();
+    }
+
+    /** sel == null: todos los meses. */
+    private void writeSelected(Set<String> sel) {
+        final Pending p = pending;
+        progressCard.setVisibility(View.VISIBLE);
+        progress("Guardando archivo…", 98, false);
+        worker.execute(() -> {
+            try {
+                List<ZkClient.Record> recs;
+                if (sel == null) {
+                    recs = p.records;
+                } else {
+                    recs = new ArrayList<>();
+                    for (ZkClient.Record r : p.records) if (sel.contains(r.timestamp.substring(0, 7))) recs.add(r);
+                }
+                List<String> months = new ArrayList<>(sel == null ? p.months.keySet() : sel);
+                Collections.sort(months);
+                File f = writePackage(p.ip, p.port, p.serial, p.platform, p.devName, p.fw, p.label, p.notes, p.users, recs,
+                        months, p.records.size());
+                long secs = (System.currentTimeMillis() - p.t0) / 1000;
+                String period = months.isEmpty() ? "Sin marcaciones"
+                        : months.size() == 1 ? monthName(months.get(0))
+                        : months.size() == p.months.size() && months.size() > 2 ? "Todos los meses (" + monthName(months.get(0)) + " a " + monthName(months.get(months.size() - 1)) + ")"
+                        : joinMonths(months);
+                final String msg = "Descarga completa ✓\n\n" + period + "\n" + thousands(recs.size()) + " marcaciones · " + p.users.size() + " empleados"
+                        + "\nReloj " + nz(p.serial, p.ip) + " · " + secs + " s\nArchivo: " + f.getName()
+                        + " (" + Formatter.formatShortFileSize(this, f.length()) + ")";
+                ui.post(() -> { pending = null; finish(msg, f); });
+            } catch (Exception e) {
+                ui.post(() -> {
+                    busy = false;
+                    setButtons(true);
+                    progressCard.setVisibility(View.GONE);
+                    toastDialog("No se pudo guardar", String.valueOf(e.getMessage()));
+                });
+            }
+        });
+    }
+
+    private static String joinMonths(List<String> months) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < months.size(); i++) {
+            if (i > 0) sb.append(i == months.size() - 1 ? " y " : ", ");
+            sb.append(monthName(months.get(i)));
+        }
+        return sb.toString();
+    }
+
     private String friendly(Exception e, String ip, int port, String warn, boolean viaCable) {
         String m = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
         StringBuilder sb = new StringBuilder();
         if (warn != null) sb.append(warn).append("\n\n");
         if (m.contains("ECONNREFUSED") || m.contains("refused")) {
             sb.append("El reloj ").append(ip).append(" respondió pero rechazó el puerto ").append(port).append(". Revisa el puerto (normalmente 4370).");
-        } else if (m.contains("timed out") || m.contains("timeout") || m.contains("EHOSTUNREACH") || m.contains("ENETUNREACH")) {
+        } else if (m.contains("timed out") || m.contains("timeout") || m.contains("failed to connect") || m.contains("after ")
+                || m.contains("EHOSTUNREACH") || m.contains("ENETUNREACH") || m.contains("No route")) {
             sb.append("No hubo respuesta de ").append(ip).append(":").append(port).append(".\n• Revisa la IP del reloj.\n• ")
-                    .append(viaCable ? "Verifica que el cable esté bien conectado." : "No se detecta el cable con IP: el celular intentó por Wi-Fi/datos.")
+                    .append(viaCable ? "Verifica que el cable esté bien conectado." : "El celular no tiene una red en la misma subred del reloj (el adaptador no tiene IP), así que intentó por Wi-Fi/datos. Toca el recuadro «Red» para ver cómo resolverlo.")
                     .append("\n• El celular y el reloj deben estar en la misma red.");
         } else {
             sb.append(m);
@@ -302,12 +635,15 @@ public class MainActivity extends Activity {
     }
 
     private File writePackage(String ip, int port, String serial, String platform, String devName, String fw,
-                              String label, String notes, List<ZkClient.User> users, List<ZkClient.Record> records) throws IOException {
+                              String label, String notes, List<ZkClient.User> users, List<ZkClient.Record> records,
+                              List<String> months, int totalRead) throws IOException {
         File dir = new File(getFilesDir(), "descargas");
         if (!dir.exists() && !dir.mkdirs()) throw new IOException("No se pudo crear la carpeta de descargas");
         String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
         String safeSerial = nz(serial, ip).replaceAll("[^A-Za-z0-9._-]", "_");
-        File out = new File(dir, "satec_" + safeSerial + "_" + stamp + ".satec");
+        String period = months.isEmpty() ? "" : "_" + months.get(0).replace("-", "")
+                + (months.size() > 1 ? "-" + months.get(months.size() - 1).replace("-", "") : "");
+        File out = new File(dir, "satec_" + safeSerial + period + "_" + stamp + ".satec");
         File tmp = new File(dir, out.getName() + ".part");
         try (JsonWriter w = new JsonWriter(new OutputStreamWriter(new GZIPOutputStream(new FileOutputStream(tmp), 65536), StandardCharsets.UTF_8))) {
             w.beginObject();
@@ -323,7 +659,11 @@ public class MainActivity extends Activity {
                     .name("ip").value(ip).name("port").value(port).name("serial").value(serial)
                     .name("platform").value(platform).name("name").value(devName).name("firmware").value(fw)
                     .name("users_count").value(users.size()).name("records_count").value(records.size())
+                    .name("records_read").value(totalRead)
                     .endObject();
+            w.name("months").beginArray();
+            for (String m : months) w.value(m);
+            w.endArray();
             w.name("users").beginArray();
             for (ZkClient.User u : users) {
                 w.beginObject().name("uid").value(u.uid).name("user_id").value(u.userId)
@@ -569,11 +909,11 @@ public class MainActivity extends Activity {
     // ── Utilidades ──────────────────────────────────────────────────────────
     private void showHelp() {
         toastDialog("Cómo usar SATEC Campo",
-                "1. Conecta el adaptador USB-red al celular y el cable al reloj.\n"
-                        + "2. El celular necesita una IP en la misma red del reloj. Si el reloj es 192.168.0.7, pon en el celular "
-                        + "Ajustes → Conexiones → Ethernet → IP fija 192.168.0.200, máscara 255.255.255.0. Si tu celular no tiene esa opción, "
-                        + "conecta reloj y celular a un router pequeño.\n"
-                        + "3. Escribe la IP del reloj, pulsa «Probar» y luego «Descargar asistencia».\n"
+                "1. Conecta el adaptador USB-C a red al celular y el cable al reloj. El recuadro «Red» dice si el adaptador se reconoce "
+                        + "y si tiene IP; tócalo para ver qué hacer en cada caso.\n"
+                        + "2. El celular necesita una IP en la misma red del reloj. Los relojes no reparten IPs: pon IP fija en Ajustes → Ethernet "
+                        + "(si tu celular lo tiene) o usa un router pequeño entre el reloj y el celular (cable o Wi-Fi).\n"
+                        + "3. Escribe la IP del reloj, pulsa «Probar» y luego «Descargar asistencia». Al terminar de leer, elige los meses que quieres guardar.\n"
                         + "4. Al volver, envía el archivo a SATEC por Wi-Fi o pásalo a la PC (USB, WhatsApp o correo) y súbelo en "
                         + "Más opciones → Descarga desde celular.\n\n"
                         + "La app solo lee: no borra nada del reloj.");

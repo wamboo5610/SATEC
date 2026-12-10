@@ -1,3 +1,9 @@
 plugins {
     id 'com.android.application' version '9.4.1' apply false
 }
+
+// Compilar fuera de OneDrive: la sincronización bloquea los archivos temporales de compilación.
+allprojects {
+    def local = System.getenv('LOCALAPPDATA')
+    if (local) layout.buildDirectory = new File(local, "SATEC-Campo-build/${project.name}")
+}
