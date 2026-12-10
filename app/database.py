@@ -2090,6 +2090,11 @@ def get_today_panel(day: str, sede_id=None, active_days: int = 30) -> dict:
         uid = str(r["user_id"])
         det = late_by_key.get(f"{uid}::{r['device_serial']}") or {}
         late = int(det.get("tardanza_minutos") or 0)
+        hm = lambda v: (str(v)[11:16] if v and len(str(v)) >= 16 else None)
+        missing_slots = set(det.get("marcaciones_faltantes_slots") or [])
+
+        def slot(name, _det=det, _missing=missing_slots):
+            return None if name in _missing else hm(_det.get(name))
         row = {
             "user_id": uid,
             "dni": (profiles.get(uid) or {}).get("dni") or uid,
@@ -2100,6 +2105,13 @@ def get_today_panel(day: str, sede_id=None, active_days: int = 30) -> dict:
             "last": (r["last"] or "")[11:16],
             "punches": int(r["n"] or 0),
             "late_minutes": late,
+            "late_lunch_minutes": int(det.get("tardanza_almuerzo_minutos") or 0),
+            "am_in": slot("entrada") if det else (r["first"] or "")[11:16],
+            "am_out": slot("salida_almuerzo"),
+            "pm_in": slot("entrada_almuerzo"),
+            "pm_out": slot("salida"),
+            "lunch_end": det.get("hora_almuerzo_fin"),
+            "has_lunch": bool(det.get("hora_almuerzo_fin")) or int(det.get("marcaciones_esperadas") or 4) >= 4,
             "expected": det.get("hora_esperada"),
             "state": "tarde" if late > 0 else "puntual",
         }
@@ -2107,9 +2119,13 @@ def get_today_panel(day: str, sede_id=None, active_days: int = 30) -> dict:
         if not prev or row["first"] < prev["first"]:
             if prev:
                 row["punches"] += prev["punches"]
+                for k in ("am_out", "pm_in", "pm_out"):
+                    row[k] = row[k] or prev.get(k)
             present[uid] = row
         else:
             prev["punches"] += row["punches"]
+            for k in ("am_out", "pm_in", "pm_out"):
+                prev[k] = prev.get(k) or row[k]
 
     day_info: dict = {}
 

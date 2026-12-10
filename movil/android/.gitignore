@@ -1,0 +1,10 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+# Firma de la app: guardar fuera de GitHub (sin ella no se pueden publicar actualizaciones)
+*.keystore
+*.jks
+keystore.properties

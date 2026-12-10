@@ -428,6 +428,21 @@ def get_local_ip():
         return "127.0.0.1"
 
 
+def _local_ipv4s() -> list[str]:
+    ips = []
+    primary = get_local_ip()
+    if primary:
+        ips.append(primary)
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if ip not in ips and not ip.startswith(("127.", "169.254.")):
+                ips.append(ip)
+    except Exception:
+        pass
+    return ips
+
+
 @app.get("/api/server-info")
 def server_info(request: Request):
     host = request.headers.get("host", "localhost:8000")
@@ -1967,6 +1982,94 @@ def offline_download_store(data: OfflineDownloadRequest):
         raise HTTPException(400, str(e))
     except RuntimeError as e:
         raise HTTPException(400, str(e))
+
+
+# ── App móvil «SATEC Campo» ──────────────────────────────────────────────────
+from . import mobile_import as mobile
+
+
+class MobileImportRequest(BaseModel):
+    id: str
+    sede_id: int | None = None
+    device_name: str | None = None
+
+
+@app.get("/api/mobile/hello")
+def mobile_hello():
+    """El celular lo usa para comprobar que llegó a SATEC (no revela datos)."""
+    return {"ok": True, "app": APP_NAME, "version": APP_VERSION, "accepts": mobile.KIND}
+
+
+@app.post("/api/mobile/push")
+async def mobile_push(request: Request):
+    client = (request.client.host if request.client else "") or "?"
+    if not mobile.check_push(request.headers.get("x-satec-code", ""), client):
+        raise HTTPException(403, "Código de vinculación incorrecto. Revísalo en SATEC → Más opciones → Descarga desde celular.")
+    length = int(request.headers.get("content-length") or 0)
+    if length > mobile.MAX_BYTES:
+        raise HTTPException(413, "Archivo demasiado grande")
+    body = b""
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > mobile.MAX_BYTES:
+            raise HTTPException(413, "Archivo demasiado grande")
+    try:
+        meta = mobile.store_in_inbox(body, origin=f"Wi-Fi · {client}")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True, "message": "Recibido. Confírmalo en la PC para guardarlo.", "records": meta["records"], "users": meta["users"]}
+
+
+@app.get("/api/mobile/info")
+def mobile_info(request: Request):
+    apk = mobile.apk_path()
+    ips = []
+    try:
+        ips = [ip for ip in _local_ipv4s() if not ip.startswith("127.")]
+    except Exception:
+        ips = []
+    port = get_listen_port()
+    return {
+        "code": mobile.pairing()["code"] if auth.is_admin(request) or auth.has_module(request, "offline") else None,
+        "apk_available": apk.exists(),
+        "apk_size": apk.stat().st_size if apk.exists() else 0,
+        "apk_url": "/assets/movil/SATEC-Campo.apk",
+        "lan_urls": [f"http://{ip}:{port}" for ip in ips],
+        "inbox": mobile.list_inbox(),
+    }
+
+
+@app.post("/api/mobile/pair/regenerate")
+def mobile_pair_regenerate():
+    return {"code": mobile.pairing(regenerate=True)["code"]}
+
+
+@app.post("/api/mobile/upload")
+async def mobile_upload(file: UploadFile = File(...)):
+    content = await file.read()
+    try:
+        return mobile.store_in_inbox(content, origin=f"Archivo · {file.filename or ''}")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/mobile/import")
+def mobile_import_item(data: MobileImportRequest):
+    try:
+        return mobile.import_item(data.id, data.sede_id, data.device_name)
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.delete("/api/mobile/inbox/{item_id}")
+def mobile_discard(item_id: str):
+    try:
+        mobile.discard(item_id)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
 
 
 @app.get("/api/offline/downloads")

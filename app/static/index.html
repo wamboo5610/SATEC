@@ -911,6 +911,14 @@
     .tp-name span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tp-right { display: flex; align-items: center; gap: 8px; }
     .tp-time { font: 600 14px var(--font-title); font-variant-numeric: tabular-nums; }
+    .tp-shift { min-width: 158px; display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 8px; border-radius: 4px; background: var(--surface2); border: 1px solid var(--border); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .tp-shift span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; margin-right: 2px; }
+    .tp-shift b { font: 600 13px var(--font-title); }
+    .tp-shift i { font-style: normal; color: var(--muted); }
+    .tp-shift em { font-style: normal; color: var(--muted); font-size: 11px; }
+    .tp-shift .tp-badge { margin-left: 4px; padding: 0 5px; }
+    .tp-badge.ok, .tp-row .tp-right > .tp-badge { min-width: 64px; text-align: center; }
+    @media (max-width: 1250px) { .tp-row { grid-template-columns: 34px 1fr; } .tp-right { grid-column: 2; flex-wrap: wrap; } }
     .tp-last { font-size: 12px; color: var(--muted); }
     .tp-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
     .tp-badge.ok { background: rgba(15, 123, 74, .12); color: #0f7b4a; }
@@ -948,6 +956,37 @@
       .tk-pct { grid-column: 1 / -1; }
       .today-layout { grid-template-columns: 1fr; }
     }
+
+    /* ════════ v2.13 — Descarga desde celular ════════ */
+    .mv-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .mv-step { position: relative; padding-top: 22px; }
+    .mv-step h3 { margin-bottom: 6px; }
+    .mv-step p { font-size: 13px; line-height: 1.5; }
+    .mv-num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; margin-bottom: 10px; }
+    html[data-theme="dark"] .mv-num { color: #06281a; }
+    .mv-muted { font-size: 12px !important; color: var(--muted); }
+    .mv-url { font: 600 13px ui-monospace, Consolas, monospace; padding: 8px 10px; border-radius: 6px; background: var(--surface2); border: 1px solid var(--border); word-break: break-all; user-select: all; }
+    .mv-kv { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 13px; }
+    .mv-kv > span { width: 72px; color: var(--muted); }
+    .mv-kv strong { font: 600 14px ui-monospace, Consolas, monospace; user-select: all; }
+    .mv-code { font-size: 22px !important; letter-spacing: .12em; color: var(--accent); }
+    .mv-drop { display: block; padding: 22px; margin-bottom: 14px; border: 1.5px dashed var(--stroke-strong); border-radius: 8px; text-align: center; font-size: 13px; color: var(--muted); cursor: pointer; transition: background .12s, border-color .12s; }
+    .mv-drop strong { color: var(--text); }
+    .mv-drop:hover, .mv-drop.over { background: var(--nav-hover); border-color: var(--accent); }
+    .mv-inbox { display: grid; gap: 10px; }
+    .mv-item { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; padding: 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); }
+    .mv-item-main { display: flex; gap: 12px; min-width: 0; }
+    .mv-item-main > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; color: var(--muted); }
+    .mv-item-main strong { font-size: 14px; color: var(--text); }
+    .mv-item-main b { color: #9a6200; }
+    html[data-theme="dark"] .mv-item-main b { color: #fbbf24; }
+    .mv-file { flex: none; width: 38px; height: 38px; border-radius: 6px; display: grid; place-items: center; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; }
+    html[data-theme="dark"] .mv-file { color: #06281a; }
+    .mv-item-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; align-items: end; }
+    .mv-item-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; }
+    .mv-item-form select, .mv-item-form input { height: 32px; padding: 0 8px; border-radius: 4px; border: 1px solid var(--border); border-bottom-color: var(--stroke-strong); background: var(--surface-solid); color: var(--text); font: 400 13px var(--font-ui); }
+    .mv-item-form .btn-row { grid-column: 1 / -1; margin: 0; }
+    @media (max-width: 1100px) { .mv-steps { grid-template-columns: 1fr; } .mv-item { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -1195,7 +1234,7 @@
     <section class="page" id="page-more">
       <div class="page-header">
         <h2>Más opciones</h2>
-        <p>Herramientas extra: importar Excel del reloj y descarga local por cable.</p>
+        <p>Herramientas extra: importar Excel del reloj, descarga local por cable y descarga desde celular.</p>
       </div>
       <div class="more-hub">
         <button type="button" class="mod-tile cyan" id="more-tile-excel" onclick="showPage('excel')">
@@ -1207,6 +1246,11 @@
           <span class="mod-ico"></span>
           <h3>Descarga local</h3>
           <p>Conecta el cable al reloj y baja marcaciones sin internet.</p>
+        </button>
+        <button type="button" class="mod-tile green" id="more-tile-movil" onclick="showPage('movil')">
+          <span class="mod-ico"></span>
+          <h3>Descarga desde celular</h3>
+          <p>Baja el reloj con la app SATEC Campo y súbelo aquí por Wi-Fi o archivo.</p>
         </button>
       </div>
     </section>
@@ -1861,6 +1905,55 @@
     </section>
 
     <!-- OFFLINE DOWNLOAD -->
+    <section class="page" id="page-movil">
+      <div class="page-header">
+        <h2>Descarga desde celular</h2>
+        <p><button class="btn btn-outline btn-sm" type="button" onclick="showPage('more')">← Más opciones</button> · Descarga el reloj con el celular por cable y súbelo aquí.</p>
+      </div>
+
+      <div class="mv-steps">
+        <div class="card mv-step">
+          <span class="mv-num">1</span>
+          <h3>Instala SATEC Campo</h3>
+          <p>App Android (7 o superior). Ábrela desde el celular conectado a la misma Wi-Fi que esta PC:</p>
+          <div class="mv-url" id="mv-apk-url">—</div>
+          <div class="btn-row" style="margin-top:10px">
+            <a class="btn btn-outline btn-sm" id="mv-apk-link" href="/assets/movil/SATEC-Campo.apk" download="SATEC-Campo.apk">Descargar APK</a>
+            <span class="mv-muted" id="mv-apk-size"></span>
+          </div>
+          <p class="mv-muted" style="margin-top:8px">Android pedirá permitir «instalar apps desconocidas» la primera vez.</p>
+        </div>
+        <div class="card mv-step">
+          <span class="mv-num">2</span>
+          <h3>Conecta al reloj</h3>
+          <p>Adaptador USB‑C a red + cable al reloj. Escribe la IP del reloj y pulsa <strong>Descargar asistencia</strong>.</p>
+          <p class="mv-muted">El celular necesita una IP en la misma red del reloj (ej. reloj 192.168.0.7 → celular 192.168.0.200, máscara 255.255.255.0). Si tu celular no permite IP fija en Ethernet, conecta ambos a un router pequeño. La app solo lee: no borra nada del reloj.</p>
+        </div>
+        <div class="card mv-step">
+          <span class="mv-num">3</span>
+          <h3>Trae la descarga</h3>
+          <p>Al volver, en la app pulsa <strong>Enviar a SATEC</strong> con estos datos:</p>
+          <div class="mv-kv"><span>Dirección</span><strong id="mv-lan">—</strong></div>
+          <div class="mv-kv"><span>Código</span><strong class="mv-code" id="mv-code">——</strong>
+            <button class="btn btn-outline btn-sm" type="button" onclick="regenMobileCode()" title="Invalida el código anterior">Nuevo</button></div>
+          <p class="mv-muted">O pasa el archivo <code>.satec</code> a esta PC (USB, WhatsApp, correo) y súbelo abajo.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Bandeja de entrada</h3>
+          <span class="meta" id="mv-inbox-count">—</span>
+        </div>
+        <label class="mv-drop" id="mv-drop">
+          <input type="file" id="mv-file" accept=".satec,.json,.gz" multiple onchange="uploadMobileFiles(this.files)" hidden>
+          <strong>Arrastra aquí el archivo .satec</strong> o haz clic para elegirlo
+        </label>
+        <div id="mv-inbox" class="mv-inbox"></div>
+        <p class="mv-muted" style="margin-top:10px">Nada se guarda en la base hasta que pulses «Guardar en el sistema». Las marcaciones repetidas no se duplican. Lo importado aparece en el historial de <a href="#" onclick="showPage('offline');return false">Descarga local</a>.</p>
+      </div>
+    </section>
+
     <section class="page" id="page-offline">
       <div class="page-header">
         <h2>Descarga Local (sin internet)</h2>
@@ -2392,13 +2485,15 @@ let passwordModalForced = false;
 const PAGE_MODULE_MAP = {
   users: 'employees',
   today: 'dashboard',
+  movil: 'offline',
   accounts: 'accounts',
   more: 'more',
 };
-const PAGE_ORDER = ['dashboard', 'today', 'attendance', 'recursos', 'users', 'devices', 'more', 'excel', 'offline', 'sedes', 'schedules', 'internet', 'accounts', 'system'];
+const PAGE_ORDER = ['dashboard', 'today', 'attendance', 'recursos', 'users', 'devices', 'more', 'excel', 'offline', 'movil', 'sedes', 'schedules', 'internet', 'accounts', 'system'];
 const PAGE_TITLES = {
   dashboard: 'Inicio',
   today: 'Hoy en vivo',
+  movil: 'Descarga desde celular',
   attendance: 'Reporte de asistencia',
   excel: 'Importar Excel',
   recursos: 'Tardanzas',
@@ -2430,7 +2525,7 @@ const HOME_MODULES = [
   { page: 'attendance', module: 'attendance', icon: 'list', tone: 'purple', title: 'Reporte de asistencia', desc: 'Reportes de marcaciones, tardanzas y Excel' },
   { page: 'users', module: 'employees', icon: 'people', tone: 'cyan', title: 'Empleados', desc: 'Personas registradas en los relojes, por sede' },
   { page: 'recursos', module: 'recursos', icon: 'timer', tone: 'pink', title: 'Tardanzas', desc: 'Calendario mensual de minutos por sede, régimen o persona' },
-  { page: 'more', module: 'more', icon: 'file', tone: 'cyan', title: 'Más opciones', desc: 'Importar Excel y descarga local del reloj' },
+  { page: 'more', module: 'more', icon: 'file', tone: 'cyan', title: 'Más opciones', desc: 'Importar Excel, descarga local y descarga desde celular' },
   { page: 'sedes', module: 'sedes', icon: 'building', tone: 'green', title: 'Sedes', desc: 'Sucursales, relojes y horario de cada sede' },
   { page: 'schedules', module: 'schedules', icon: 'calendar', tone: 'purple', title: 'Horarios', desc: 'Jornada, almuerzo y feriados' },
   { page: 'internet', module: 'internet', icon: 'globe', tone: 'cyan', title: 'Conexión remota', desc: 'ADMS para relojes fuera de la red local' },
@@ -2466,6 +2561,10 @@ function applyNavPermissions() {
   });
   const excelTile = document.getElementById('more-tile-excel');
   const offlineTile = document.getElementById('more-tile-offline');
+  const movilTile = document.getElementById('more-tile-movil');
+  if (movilTile) movilTile.style.display = canAccess('offline') ? '' : 'none';
+  const movilIco = document.querySelector('#more-tile-movil .mod-ico');
+  if (movilIco && !movilIco.innerHTML) movilIco.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>';
   if (excelTile) excelTile.style.display = canAccess('excel') ? '' : 'none';
   if (offlineTile) offlineTile.style.display = canAccess('offline') ? '' : 'none';
   const excelIco = document.querySelector('#more-tile-excel .mod-ico');
@@ -2837,7 +2936,7 @@ function showPage(name) {
   if (!pageEl) return;
   pageEl.classList.add('active');
   document.querySelectorAll(`[data-page="${name}"]`).forEach(b => b.classList.add('active'));
-  if (name === 'excel' || name === 'offline') {
+  if (name === 'excel' || name === 'offline' || name === 'movil') {
     document.querySelectorAll('[data-page="more"]').forEach(b => b.classList.add('active'));
   }
   const title = PAGE_TITLES[name] || 'SCA';
@@ -2863,6 +2962,7 @@ function showPage(name) {
   if (name === 'schedules') loadSchedulesPage();
   if (name === 'dashboard') loadDashboard();
   if (name === 'today') initTodayPage();
+  if (name === 'movil') loadMobilePage();
   if (name === 'excel') loadExcelPage();
   if (name === 'more') applyNavPermissions();
   if (name === 'recursos') loadTardinessCalendar();
@@ -5367,9 +5467,13 @@ function renderTodayPeople() {
   box.innerHTML = rows.slice(0, max).map(p => {
     let right = '';
     if (todayTab === 'present' || todayTab === 'late') {
-      right = `<span class="tp-time">${escapeHtml(p.first)}</span>` + (p.state === 'tarde'
-        ? `<span class="tp-badge late">+${p.late_minutes} min</span>`
-        : '<span class="tp-badge ok">Puntual</span>');
+      const t = v => v ? `<b>${escapeHtml(v)}</b>` : '<i>—</i>';
+      const lateLunch = p.late_lunch_minutes ? `<span class="tp-badge late" title="Tardanza al volver del almuerzo">+${p.late_lunch_minutes}</span>` : '';
+      right = `<div class="tp-shift" title="Mañana: entrada → salida a almuerzo"><span>Mañana</span>${t(p.am_in)}<em>→</em>${t(p.am_out)}</div>`
+        + `<div class="tp-shift" title="Tarde: regreso del almuerzo → salida"><span>Tarde</span>${t(p.pm_in)}<em>→</em>${t(p.pm_out)}${lateLunch}</div>`
+        + (p.state === 'tarde'
+          ? `<span class="tp-badge late" title="Tardanza de entrada">+${p.late_minutes} min</span>`
+          : '<span class="tp-badge ok">Puntual</span>');
     } else if (todayTab === 'missing') {
       right = `<span class="tp-last">Última marca ${escapeHtml(p.last_seen ? p.last_seen.slice(8, 10) + '/' + p.last_seen.slice(5, 7) : '—')}</span>`;
     } else {
@@ -5381,6 +5485,136 @@ function renderTodayPeople() {
       <div class="tp-right">${right}</div>
     </div>`;
   }).join('') + (rows.length > max ? `<div class="empty">Y ${rows.length - max} más… usa el buscador.</div>` : '');
+}
+
+// ════════ v2.13 — Descarga desde celular (SATEC Campo) ════════
+let mvSedes = [];
+let mvTimer = null;
+
+async function loadMobilePage() {
+  try {
+    mvSedes = await api('/api/sedes');
+  } catch (e) { mvSedes = []; }
+  await refreshMobileInfo();
+  clearInterval(mvTimer);
+  mvTimer = setInterval(() => {
+    if (document.getElementById('page-movil')?.classList.contains('active') && !document.hidden) refreshMobileInfo(true);
+    else clearInterval(mvTimer);
+  }, 8000);
+  const drop = document.getElementById('mv-drop');
+  if (drop && !drop.dataset.ready) {
+    drop.dataset.ready = '1';
+    ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', e => uploadMobileFiles(e.dataTransfer.files));
+  }
+}
+
+let mvLastSig = '';
+async function refreshMobileInfo(silent) {
+  let info;
+  try {
+    info = await api('/api/mobile/info');
+  } catch (e) {
+    if (!silent) toast(e.message, 'error');
+    return;
+  }
+  const lan = info.lan_urls || [];
+  document.getElementById('mv-lan').textContent = lan[0] ? lan[0].replace('http://', '') : 'Sin red';
+  document.getElementById('mv-lan').title = lan.join('\n');
+  document.getElementById('mv-code').textContent = info.code ? `${info.code.slice(0, 3)} ${info.code.slice(3)}` : '——';
+  document.getElementById('mv-apk-url').textContent = lan[0] ? `${lan[0]}${info.apk_url}` : info.apk_url;
+  document.getElementById('mv-apk-size').textContent = info.apk_available ? abBytes(info.apk_size) : 'APK no disponible';
+  document.getElementById('mv-apk-link').hidden = !info.apk_available;
+  const sig = JSON.stringify((info.inbox || []).map(i => i.id));
+  if (silent && sig === mvLastSig) return;
+  if (silent && info.inbox.length > JSON.parse(mvLastSig || '[]').length) toast('Llegó una descarga del celular', 'success', 5000);
+  mvLastSig = sig;
+  renderMobileInbox(info.inbox || []);
+}
+
+function renderMobileInbox(items) {
+  document.getElementById('mv-inbox-count').textContent = items.length ? `${items.length} pendiente${items.length === 1 ? '' : 's'}` : 'Vacía';
+  const box = document.getElementById('mv-inbox');
+  if (!items.length) {
+    box.innerHTML = '<div class="empty">No hay descargas pendientes.</div>';
+    return;
+  }
+  const fmt = s => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '—';
+  box.innerHTML = items.map(it => {
+    const known = it.known_device;
+    const opts = mvSedes.map(s => `<option value="${s.id}" ${known && known.sede_id === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+    return `<div class="mv-item" data-id="${it.id}">
+      <div class="mv-item-main">
+        <span class="mv-file">ZK</span>
+        <div>
+          <strong>${escapeHtml(known ? known.name : (it.label || it.device_name || 'Reloj nuevo'))}</strong>
+          <span>${escapeHtml(it.serial || 'sin serie')} · ${escapeHtml(it.device_ip || '')} · ${known ? 'Reloj registrado' : '<b>Reloj nuevo</b>'}</span>
+          <span>${Number(it.records).toLocaleString('es-PE')} marcaciones · ${it.users} empleados · del ${fmt(it.first)} al ${fmt(it.last)}</span>
+          <span class="mv-muted">Recibido ${escapeHtml(it.received_at || '')} · ${escapeHtml(it.origin || '')}${it.phone ? ' · ' + escapeHtml(it.phone) : ''}${it.notes ? ' · ' + escapeHtml(it.notes) : ''}</span>
+        </div>
+      </div>
+      <div class="mv-item-form">
+        <label>Sede<select class="mv-sede">${known ? '' : '<option value="">Elige la sede…</option>'}${opts}</select></label>
+        <label>Nombre del reloj<input class="mv-name" value="${escapeHtml(known ? known.name : (it.label || it.device_name || ''))}" placeholder="Ej: Reloj estadio"></label>
+        <div class="btn-row">
+          <button class="btn btn-primary btn-sm" type="button" onclick="importMobileItem('${it.id}', this)">Guardar en el sistema</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="discardMobileItem('${it.id}')">Descartar</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function uploadMobileFiles(files) {
+  for (const file of [...(files || [])]) {
+    const form = new FormData();
+    form.append('file', file);
+    try {
+      const res = await fetch('/api/mobile/upload', { method: 'POST', body: form, credentials: 'same-origin' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || 'No se pudo leer el archivo');
+      toast(`${file.name}: ${Number(data.records).toLocaleString('es-PE')} marcaciones listas para revisar`, 'success', 5000);
+    } catch (e) {
+      toast(`${file.name}: ${e.message}`, 'error', 7000);
+    }
+  }
+  document.getElementById('mv-file').value = '';
+  refreshMobileInfo();
+}
+
+async function importMobileItem(id, btn) {
+  const row = document.querySelector(`.mv-item[data-id="${id}"]`);
+  const sede = row.querySelector('.mv-sede').value;
+  if (!sede) { toast('Elige la sede del reloj', 'error'); row.querySelector('.mv-sede').focus(); return; }
+  btn.disabled = true;
+  btn.textContent = 'Guardando…';
+  try {
+    const r = await api('/api/mobile/import', {
+      method: 'POST',
+      body: JSON.stringify({ id, sede_id: Number(sede), device_name: row.querySelector('.mv-name').value.trim() || null }),
+    });
+    toast(`${r.device_name}: ${r.message}`, 'success', 7000);
+    loadStats();
+    refreshNavBadges();
+  } catch (e) {
+    toast(e.message, 'error', 7000);
+    btn.disabled = false;
+    btn.textContent = 'Guardar en el sistema';
+  }
+  refreshMobileInfo();
+}
+
+async function discardMobileItem(id) {
+  if (!confirm('¿Descartar esta descarga? No se guardará en el sistema.')) return;
+  try { await api(`/api/mobile/inbox/${id}`, { method: 'DELETE' }); } catch (e) { toast(e.message, 'error'); }
+  refreshMobileInfo();
+}
+
+async function regenMobileCode() {
+  if (!confirm('¿Generar un código nuevo? Los celulares tendrán que escribir el nuevo código para enviar.')) return;
+  try { await api('/api/mobile/pair/regenerate', { method: 'POST' }); } catch (e) { toast(e.message, 'error'); }
+  refreshMobileInfo();
 }
 
 // ════════ v2.12 — Respaldo automático ════════

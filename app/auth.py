@@ -23,6 +23,9 @@ MIN_PASSWORD_LENGTH = 8
 PUBLIC_PATHS = {
     "/api/auth/login",
     "/api/auth/status",
+    # App «SATEC Campo»: se protege con el código de vinculación, no con sesión
+    "/api/mobile/hello",
+    "/api/mobile/push",
 }
 
 PASSWORD_CHANGE_ALLOWED = {
@@ -370,7 +373,7 @@ def path_module(path: str) -> str | None:
         return "excel"
     if path.startswith("/api/recursos") or path.startswith("/api/tardiness"):
         return "recursos"
-    if path.startswith("/api/offline"):
+    if path.startswith("/api/offline") or path.startswith("/api/mobile"):
         return "offline"
     if path.startswith("/api/employee-schedules/import"):
         return None
