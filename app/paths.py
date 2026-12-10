@@ -14,6 +14,14 @@ def is_desktop() -> bool:
     return os.environ.get("SATEC_DESKTOP") == "1" or os.environ.get("SISAT_DESKTOP") == "1"
 
 
+def install_id() -> str:
+    """Huella corta de la carpeta de instalación (no revela la ruta)."""
+    import hashlib
+
+    key = str(ROOT.resolve()).lower().encode("utf-8")
+    return hashlib.sha256(key).hexdigest()[:16]
+
+
 def assets_dir() -> Path:
     return ROOT / "assets"
 

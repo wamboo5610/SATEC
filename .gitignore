@@ -42,3 +42,5 @@ installer/
 INSTALAR.bat
 pyproject.toml
 .python-version
+
+.claude/

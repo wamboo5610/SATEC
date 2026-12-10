@@ -29,7 +29,7 @@ from . import offline_download as offdl
 from . import backup as bak
 from . import updater as upd
 from . import shift_import as shimp
-from .paths import get_data_dir, IS_VERCEL, is_desktop, get_listen_port, assets_dir, get_reportes_dir
+from .paths import install_id, get_data_dir, IS_VERCEL, is_desktop, get_listen_port, assets_dir, get_reportes_dir
 from .database import DB_PATH
 from .auth import AUTH_PATH
 from .version import APP_NAME, APP_TITLE, APP_VERSION, AUTHOR
@@ -319,6 +319,7 @@ def auth_status(request: Request):
         "app_name": APP_NAME,
         "app_title": APP_TITLE,
         "version": APP_VERSION,
+        "install_id": install_id(),
     }
 
 

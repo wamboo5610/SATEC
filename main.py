@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import socket
 import sys
@@ -62,11 +63,24 @@ def _port_open(port: int) -> bool:
 
 
 def _is_satec(port: int) -> bool:
+    """True solo si en ese puerto corre ESTA misma instalación de SATEC.
+
+    Si es otra copia (por ejemplo, la de desarrollo), no se reutiliza: abrirla
+    mostraría otros datos y otras claves.
+    """
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/auth/status", timeout=0.6) as response:
-            return response.status == 200
+            if response.status != 200:
+                return False
+            info = json.loads(response.read().decode("utf-8") or "{}")
     except Exception:
         return False
+    remote_id = info.get("install_id")
+    if not remote_id:
+        return True  # versión anterior sin huella: se mantiene el comportamiento previo
+    from app.paths import install_id
+
+    return remote_id == install_id()
 
 
 def pick_port() -> tuple[int, bool]:
