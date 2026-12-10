@@ -292,6 +292,96 @@
       .btn-row .btn{min-width:100%}
       .easy-actions,.easy-type-toggle{grid-template-columns:1fr}
     }
+
+    /* —— v2.10: pulido de interfaz —— */
+    ::-webkit-scrollbar { width:10px; height:10px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:rgba(90,107,112,.28); border-radius:999px; border:2px solid transparent; background-clip:padding-box; }
+    ::-webkit-scrollbar-thumb:hover { background:rgba(90,107,112,.45); background-clip:padding-box; }
+    .sidebar::-webkit-scrollbar-thumb { background:rgba(255,255,255,.28); background-clip:padding-box; }
+
+    /* Menú lateral: indicador de página activa */
+    .nav-btn { position:relative; padding:10px 12px; }
+    .nav-btn.active::before { content:""; position:absolute; left:-14px; top:8px; bottom:8px; width:4px; border-radius:0 4px 4px 0; background:#fff; }
+    .nav-btn:focus-visible, .btn:focus-visible, .mod-tile:focus-visible, .quick-chip:focus-visible, .easy-tab:focus-visible, .mode-btn:focus-visible, .theme-toggle:focus-visible, .user-menu-trigger:focus-visible {
+      outline:3px solid rgba(14,165,233,.55); outline-offset:2px;
+    }
+
+    /* Barra superior */
+    .app-topbar { backdrop-filter:saturate(1.4) blur(8px); background:color-mix(in srgb, var(--surface) 88%, transparent); }
+    .app-topbar-title { font-size:17px; font-weight:800; letter-spacing:-.01em; display:flex; align-items:center; gap:10px; }
+    .app-topbar-title::before { content:""; width:8px; height:22px; border-radius:4px; background:linear-gradient(180deg,var(--accent),var(--purple)); }
+    .topbar-clock { font-variant-numeric:tabular-nums; padding:7px 12px; border-radius:999px; background:var(--surface2); border:1px solid var(--border); font-weight:600; }
+
+    /* Encabezados de página */
+    .page { padding:24px 28px 0; max-width:1600px; }
+    .page-header { margin-bottom:22px; padding-bottom:16px; border-bottom:1px solid var(--border); }
+    .page-header h2 { font-size:24px; font-weight:800; letter-spacing:-.02em; }
+
+    /* Tarjetas */
+    .card { border-radius:18px; }
+    .card h3 { font-size:15px; font-weight:700; letter-spacing:-.01em; }
+
+    /* Botones y campos */
+    .btn { border-radius:10px; line-height:1.2; }
+    .btn-primary { box-shadow:0 4px 12px rgba(8,136,48,.22); }
+    .btn-primary:hover { box-shadow:0 6px 16px rgba(8,136,48,.3); transform:translateY(-1px); }
+    .btn-success:hover { background:#0284c7; }
+    .btn-danger:hover { filter:brightness(1.07); }
+    .btn-outline { background:var(--surface); }
+    .form-group input, .form-group select, .form-group textarea, .search-bar input { border-radius:10px; transition:border-color .15s, box-shadow .15s; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus, .search-bar input:focus, .search-wrap input:focus {
+      outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(8,136,48,.16);
+    }
+
+    /* Tablas: encabezado fijo, filas alternas y números alineados */
+    .table-wrap { border-radius:14px; max-height:68vh; overflow:auto; background:var(--surface); }
+    .table-wrap table { min-width:720px; }
+    th { position:sticky; top:0; z-index:2; background:var(--surface2); border-bottom:1px solid var(--border); white-space:nowrap; padding:11px 14px; }
+    td { padding:10px 14px; vertical-align:middle; font-variant-numeric:tabular-nums; }
+    tbody tr:nth-child(even) td { background:color-mix(in srgb, var(--surface2) 55%, transparent); }
+    tbody tr:hover td { background:var(--row-hover); }
+    td .badge { white-space:nowrap; }
+    td.empty, .empty { color:var(--muted); font-size:13px; }
+    td.empty { padding:36px 16px; }
+    .badge-accent, .badge-green { background:rgba(8,136,48,.14); color:var(--accent); }
+    .badge-blue { background:rgba(8,64,168,.12); color:var(--purple); }
+
+    /* Resumen del inicio */
+    .sum-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:13px; }
+    .sum-tile { display:flex; align-items:center; gap:12px; padding:14px; background:var(--surface2); border:1px solid var(--border); border-radius:14px; min-width:0; }
+    .sum-ico { width:38px; height:38px; flex-shrink:0; border-radius:12px; display:flex; align-items:center; justify-content:center; color:#fff; }
+    .sum-ico svg { width:18px; height:18px; }
+    .sum-ico.g { background:linear-gradient(135deg,#088830,#10b981); }
+    .sum-ico.b { background:linear-gradient(135deg,#0840a8,#2563eb); }
+    .sum-ico.c { background:linear-gradient(135deg,#0284c7,#38bdf8); }
+    .sum-ico.o { background:linear-gradient(135deg,#b45309,#f59e0b); }
+    .sum-label { color:var(--muted); font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+    .sum-value { font-size:21px; font-weight:800; margin-top:2px; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+    .card-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+    .card-head h3 { margin:0; }
+    .card-head .meta { font-size:12px; color:var(--muted); padding:5px 10px; border-radius:999px; background:var(--surface2); border:1px solid var(--border); }
+
+    /* Avisos emergentes */
+    #toast-stack { position:fixed; right:24px; bottom:24px; z-index:1000; display:flex; flex-direction:column; align-items:flex-end; gap:10px; pointer-events:none; }
+    #toast-stack .toast { position:static; pointer-events:auto; cursor:pointer; }
+    .toast { box-shadow:0 14px 34px rgba(18,32,24,.22); display:flex; align-items:center; gap:10px; max-width:420px; line-height:1.4; }
+    @media(max-width:900px){ #toast-stack { left:16px; right:16px; bottom:16px; align-items:stretch; } }
+    @media print {
+      .sidebar, .app-topbar, .mobile-header, .update-banner, #toast-stack { display:none !important; }
+      .layout { display:block; } html, body, .main { height:auto; overflow:visible; }
+      .table-wrap { max-height:none; overflow:visible; }
+      th { position:static; }
+    }
+    .toast.success::before { content:"✓"; font-weight:800; }
+    .toast.error::before { content:"!"; font-weight:800; width:20px; height:20px; border-radius:50%; background:rgba(255,255,255,.25); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .modal-card { border-radius:18px; animation:slideIn .2s ease; }
+
+    @media(max-width:900px){
+      .page{padding:16px 16px 0}
+      .nav-btn.active::before{display:none}
+      .table-wrap{max-height:none}
+    }
   </style>
 </head>
 <body>
@@ -356,7 +446,7 @@
     <div class="sidebar-footer">
       <div class="author-kicker">Autor</div>
       <div class="author-name" data-brand>Wamb Groups</div>
-      <div class="author-sub">Escritorio para PC · v2.4</div>
+      <div class="author-sub">Escritorio para PC</div>
     </div>
   </aside>
 
@@ -447,11 +537,11 @@
         </div>
         <div class="card">
           <h3>Resumen</h3>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px">
-            <div style="padding:14px;background:var(--surface2);border-radius:16px"><div style="color:var(--muted);font-size:11px;font-weight:700">EMPLEADOS</div><div style="font-size:22px;font-weight:800;margin-top:4px" id="dash-registered">—</div></div>
-            <div style="padding:14px;background:var(--surface2);border-radius:16px"><div style="color:var(--muted);font-size:11px;font-weight:700">RELOJES</div><div style="font-size:22px;font-weight:800;margin-top:4px" id="dash-devices">—</div></div>
-            <div style="padding:14px;background:var(--surface2);border-radius:16px"><div style="color:var(--muted);font-size:11px;font-weight:700">SEDES</div><div style="font-size:22px;font-weight:800;margin-top:4px" id="dash-sedes">—</div></div>
-            <div style="padding:14px;background:var(--surface2);border-radius:16px"><div style="color:var(--muted);font-size:11px;font-weight:700">HISTÓRICO</div><div style="font-size:22px;font-weight:800;margin-top:4px" id="dash-total">—</div></div>
+          <div class="sum-grid">
+            <div class="sum-tile"><span class="sum-ico g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span><div><div class="sum-label">Empleados</div><div class="sum-value" id="dash-registered">—</div></div></div>
+            <div class="sum-tile"><span class="sum-ico b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><div><div class="sum-label">Relojes</div><div class="sum-value" id="dash-devices">—</div></div></div>
+            <div class="sum-tile"><span class="sum-ico c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg></span><div><div class="sum-label">Sedes</div><div class="sum-value" id="dash-sedes">—</div></div></div>
+            <div class="sum-tile"><span class="sum-ico o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span><div><div class="sum-label">Histórico</div><div class="sum-value" id="dash-total">—</div></div></div>
           </div>
           <div style="margin-top:16px">
             <h3 style="margin-bottom:10px">Actividad 7 días</h3>
@@ -465,9 +555,9 @@
       </div>
 
       <div class="card" style="margin-top:16px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-          <h3 style="margin:0">Asistencia del día</h3>
-          <span style="font-size:12px;color:var(--muted)" id="daily-date-label">Hoy</span>
+        <div class="card-head">
+          <h3>Asistencia del día</h3>
+          <span class="meta" id="daily-date-label">Hoy</span>
         </div>
         <div class="table-wrap">
           <table>
@@ -2382,10 +2472,20 @@ function renderEmployeeSchedulesList(schedules) {
 }
 
 function toast(msg, type = 'success', ms = 3500) {
+  let stack = document.getElementById('toast-stack');
+  if (!stack) {
+    stack = document.createElement('div');
+    stack.id = 'toast-stack';
+    stack.setAttribute('role', 'status');
+    stack.setAttribute('aria-live', 'polite');
+    document.body.appendChild(stack);
+  }
   const t = document.createElement('div');
   t.className = `toast ${type}`;
-  t.textContent = msg;
-  document.body.appendChild(t);
+  t.textContent = String(msg ?? '').replace(/^\s*[✅✓]\s*/, '');
+  t.title = 'Clic para cerrar';
+  t.onclick = () => t.remove();
+  stack.appendChild(t);
   setTimeout(() => t.remove(), ms);
 }
 

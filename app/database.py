@@ -601,6 +601,16 @@ def attendance_exists(conn, user_id, timestamp) -> bool:
     return row is not None
 
 
+def _clock_event_key(record: dict) -> tuple[str, str] | None:
+    """Un segundo en un reloj físico es una sola marcación, aunque el ID haya cambiado."""
+    serial = str(record.get("device_serial") or "")
+    source = str(record.get("source") or "direct").lower()
+    ts = str(record.get("timestamp") or "")
+    if not serial or not ts or source == "excel" or serial.startswith("EXCEL"):
+        return None
+    return serial, ts
+
+
 def insert_attendance(records):
     if not records:
         return 0
@@ -615,8 +625,21 @@ def insert_attendance(records):
                 batch,
             ):
                 existing.add((str(row["user_id"]), str(row["timestamp"])))
+        serials = list({
+            key[0] for r in records if (key := _clock_event_key(r))
+        })
+        existing_events = set()
+        for i in range(0, len(serials), 40):
+            batch = serials[i:i + 40]
+            placeholders = ",".join("?" * len(batch))
+            for row in conn.execute(
+                f"SELECT device_serial, timestamp FROM attendance WHERE device_serial IN ({placeholders})",
+                batch,
+            ):
+                existing_events.add((str(row["device_serial"]), str(row["timestamp"])))
         rows = []
         seen = set()
+        chosen_events: dict[tuple[str, str], tuple] = {}
         for r in records:
             uid = str(r.get("user_id") or "")
             ts = str(r.get("timestamp") or "")
@@ -625,8 +648,7 @@ def insert_attendance(records):
             key = (uid, ts)
             if key in existing or key in seen:
                 continue
-            seen.add(key)
-            rows.append((
+            row = (
                 uid,
                 r.get("user_name"),
                 ts,
@@ -635,7 +657,22 @@ def insert_attendance(records):
                 r.get("device_serial"),
                 r.get("source", "direct"),
                 r.get("punch_type"),
-            ))
+            )
+            event = _clock_event_key(r)
+            if event is None:
+                seen.add(key)
+                rows.append(row)
+                continue
+            if event in existing_events:
+                continue
+            prev = chosen_events.get(event)
+            if prev is not None and len(prev[0]) >= len(uid):
+                continue
+            if prev is not None:
+                seen.discard((prev[0], ts))
+            chosen_events[event] = row
+            seen.add(key)
+        rows.extend(chosen_events.values())
         if rows:
             conn.executemany(
                 """INSERT OR IGNORE INTO attendance

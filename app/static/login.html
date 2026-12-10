@@ -129,7 +129,25 @@
       color: #fff;
       margin-top: 8px;
     }
-    .btn:hover { filter: brightness(1.05); }
+    .btn:hover { filter: brightness(1.05); box-shadow: 0 8px 20px rgba(8, 64, 168, .22); }
+    .btn:focus-visible, .pwd-toggle:focus-visible, .style-picker button:focus-visible { outline: 3px solid rgba(14, 165, 233, .55); outline-offset: 2px; }
+    .btn { transition: filter .15s, box-shadow .15s; }
+    .pwd-wrap { position: relative; }
+    .pwd-wrap input { padding-right: 46px; }
+    .pwd-toggle {
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent;
+      color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .pwd-toggle:hover { background: var(--surface2); color: var(--text); }
+    .pwd-toggle svg { width: 18px; height: 18px; }
+    .pwd-toggle[aria-pressed="true"] { color: var(--accent); }
+    .caps-warn { display: none; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--warn); }
+    .caps-warn.show { display: block; }
+    .ver-tag { display: block; margin-top: 6px; font-size: 10px; letter-spacing: .06em; opacity: .75; }
+    .ver-tag:empty { display: none; }
+    @keyframes shake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); } 30%, 50%, 70% { transform: translateX(-4px); } 40%, 60% { transform: translateX(4px); } }
+    .login-card.shake { animation: shake .4s; }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .alert {
       padding: 12px 14px;
@@ -375,7 +393,13 @@
               </div>
               <div class="form-group">
                 <label for="password">Contraseña</label>
-                <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="••••••••">
+                <div class="pwd-wrap">
+                  <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="••••••••">
+                  <button type="button" class="pwd-toggle" id="pwd-toggle" aria-label="Mostrar contraseña" title="Mostrar contraseña" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+                <div class="caps-warn" id="caps-warn">⚠ Bloq Mayús está activado</div>
               </div>
               <button class="btn" type="submit" id="login-btn">Ingresar al sistema</button>
             </form>
@@ -383,6 +407,7 @@
               Acceso restringido al personal autorizado.<br>
               Si olvidaste tu contraseña, contacta al administrador del sistema.<br>
               <strong style="color:inherit;display:inline-block;margin-top:8px">Autor: <span data-brand>Wamb Groups</span></strong>
+              <span class="ver-tag" id="ver-tag"></span>
             </div>
           </div>
         </div>
@@ -427,11 +452,32 @@
     fetch('/api/auth/status', { credentials: 'same-origin' })
       .then(res => res.ok ? res.json() : null)
       .then(info => {
+        if (info && info.version) document.getElementById('ver-tag').textContent = `Versión ${info.version}`;
         if (!info || !info.author) return;
         document.querySelectorAll('[data-brand]').forEach(el => { el.textContent = info.author; });
         document.title = `Acceso — SATEC | ${info.author}`;
       })
       .catch(() => {});
+
+    const pwdInput = document.getElementById('password');
+    const pwdToggle = document.getElementById('pwd-toggle');
+    pwdToggle.onclick = () => {
+      const show = pwdInput.type === 'password';
+      pwdInput.type = show ? 'text' : 'password';
+      pwdToggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+      const label = show ? 'Ocultar contraseña' : 'Mostrar contraseña';
+      pwdToggle.setAttribute('aria-label', label);
+      pwdToggle.title = label;
+      pwdInput.focus();
+    };
+    const capsWarn = document.getElementById('caps-warn');
+    const checkCaps = (e) => {
+      if (e.getModifierState) capsWarn.classList.toggle('show', e.getModifierState('CapsLock'));
+    };
+    pwdInput.addEventListener('keydown', checkCaps);
+    pwdInput.addEventListener('keyup', checkCaps);
+    pwdInput.addEventListener('blur', () => capsWarn.classList.remove('show'));
+    document.getElementById('username').focus();
 
     document.getElementById('login-form').onsubmit = async (e) => {
       e.preventDefault();
@@ -458,6 +504,13 @@
       } catch (err) {
         errEl.textContent = err.message;
         errEl.classList.add('show');
+        const card = document.querySelector('.login-card');
+        card.classList.remove('shake');
+        void card.offsetWidth;
+        card.classList.add('shake');
+        const pwd = document.getElementById('password');
+        pwd.select();
+        pwd.focus();
       } finally {
         btn.disabled = false;
         btn.textContent = 'Ingresar al sistema';

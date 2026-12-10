@@ -318,6 +318,7 @@ def auth_status(request: Request):
         "author": AUTHOR,
         "app_name": APP_NAME,
         "app_title": APP_TITLE,
+        "version": APP_VERSION,
     }
 
 
