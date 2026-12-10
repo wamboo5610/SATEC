@@ -2,7 +2,10 @@ package com.wambgroups.satec.campo;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ContentValues;
+import android.content.res.ColorStateList;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Insets;
@@ -22,20 +25,30 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
+import android.provider.Settings;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 import android.text.format.Formatter;
+import android.util.JsonReader;
+import android.util.JsonToken;
 import android.util.JsonWriter;
 import android.view.View;
 import android.view.WindowInsets;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -54,6 +67,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
@@ -66,13 +80,18 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.1.0";
+    static final String VERSION = "1.2.0";
+    static final String[] TAB_SUB = {"Descargar del reloj", "Red e IP del celular", "Asistencia descargada", "Enviar a SATEC"};
+    static final String[] DIAS = {"Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"};
     static final String[] MESES = {"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto",
             "Septiembre", "Octubre", "Noviembre", "Diciembre"};
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService reader = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
     private ConnectivityManager cm;
@@ -89,6 +108,23 @@ public class MainActivity extends Activity {
     private String netAdvice = "";
     private Pending pending;
     private final List<CheckBox> monthChecks = new ArrayList<>();
+    private ScrollView[] tabs;
+    private TextView[] navs;
+    private int currentTab;
+    private Spinner asisFile, asisMonth;
+    private EditText asisSearch, phoneIp, phoneMask, phoneGw;
+    private File[] asisFiles = new File[0];
+    private Loaded loaded;
+    private String loadedName;
+    private List<String> asisMonths = new ArrayList<>();
+
+    /** Descarga .satec abierta en la pestaña Asistencia. */
+    private static class Loaded {
+        final Map<String, String> names = new HashMap<>();
+        final List<String[]> recs = new ArrayList<>();
+        final TreeMap<String, Integer> months = new TreeMap<>(Collections.reverseOrder());
+        String serial, label;
+    }
 
     /** Lectura del reloj en memoria mientras se eligen los meses. */
     private static class Pending {
@@ -108,17 +144,22 @@ public class MainActivity extends Activity {
         cm = getSystemService(ConnectivityManager.class);
 
         View root = findViewById(R.id.root);
+        View nav = findViewById(R.id.bottom_nav);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            int top, bottom;
+            int top, bottom, ime = 0;
             if (Build.VERSION.SDK_INT >= 30) {
-                Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
+                Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
                 top = bars.top;
                 bottom = bars.bottom;
+                ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
             } else {
                 top = insets.getSystemWindowInsetTop();
                 bottom = insets.getSystemWindowInsetBottom();
             }
-            v.setPadding(v.getPaddingLeft(), top, v.getPaddingRight(), bottom);
+            boolean keyboard = ime > bottom;
+            v.setPadding(0, top, 0, keyboard ? ime : 0);
+            nav.setVisibility(keyboard ? View.GONE : View.VISIBLE);
+            nav.setPadding(0, dp(6), 0, bottom + dp(6));
             return insets;
         });
 
@@ -165,8 +206,473 @@ public class MainActivity extends Activity {
         findViewById(R.id.btn_test_satec).setOnClickListener(v -> testSatec());
         findViewById(R.id.btn_help).setOnClickListener(v -> showHelp());
 
+        setupTabs();
+        setupIpTools();
+        setupAsistencia();
         refreshNetwork();
         refreshFiles();
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    // ── Pestañas ────────────────────────────────────────────────────────────
+    private void setupTabs() {
+        tabs = new ScrollView[]{findViewById(R.id.scroll_reloj), findViewById(R.id.scroll_red),
+                findViewById(R.id.scroll_asis), findViewById(R.id.scroll_enviar)};
+        navs = new TextView[]{findViewById(R.id.nav_reloj), findViewById(R.id.nav_red),
+                findViewById(R.id.nav_asis), findViewById(R.id.nav_enviar)};
+        for (int i = 0; i < navs.length; i++) {
+            final int k = i;
+            navs[i].setOnClickListener(v -> showTab(k));
+        }
+        findViewById(R.id.net_chip).setOnClickListener(v -> showTab(1));
+        showTab(0);
+    }
+
+    private void showTab(int k) {
+        currentTab = k;
+        for (int i = 0; i < tabs.length; i++) {
+            tabs[i].setVisibility(i == k ? View.VISIBLE : View.GONE);
+            int c = getColor(i == k ? R.color.accent : R.color.muted);
+            navs[i].setTextColor(c);
+            navs[i].setCompoundDrawableTintList(ColorStateList.valueOf(c));
+            navs[i].setTypeface(null, i == k ? Typeface.BOLD : Typeface.NORMAL);
+        }
+        ((TextView) findViewById(R.id.header_sub)).setText(TAB_SUB[k]);
+        if (k == 1) {
+            if (phoneIp.getText().toString().trim().isEmpty() && typedClockIp() != null) suggestPhoneIp();
+            refreshNetwork();
+        }
+        if (k == 2) loadAsistencia();
+    }
+
+    // ── IP del celular ──────────────────────────────────────────────────────
+    private void setupIpTools() {
+        phoneIp = findViewById(R.id.phone_ip);
+        phoneMask = findViewById(R.id.phone_mask);
+        phoneGw = findViewById(R.id.phone_gw);
+        phoneIp.setText(prefs.getString("phone_ip", ""));
+        phoneMask.setText(prefs.getString("phone_mask", "255.255.255.0"));
+        phoneGw.setText(prefs.getString("phone_gw", ""));
+        TextWatcher w = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) { }
+            @Override public void onTextChanged(CharSequence c, int a, int b, int d) { }
+            @Override public void afterTextChanged(Editable e) { updateIpSteps(); }
+        };
+        phoneIp.addTextChangedListener(w);
+        phoneMask.addTextChangedListener(w);
+        phoneGw.addTextChangedListener(w);
+        findViewById(R.id.btn_suggest_ip).setOnClickListener(v -> {
+            if (typedClockIp() == null) {
+                toastDialog("IP del reloj", "Primero escribe la IP del reloj en la pestaña «Reloj».");
+                return;
+            }
+            suggestPhoneIp();
+        });
+        findViewById(R.id.ip_steps).setOnClickListener(v -> copy(phoneIp.getText().toString().trim()));
+        findViewById(R.id.btn_open_eth).setOnClickListener(v -> openSettings(true));
+        findViewById(R.id.btn_open_wifi).setOnClickListener(v -> openSettings(false));
+        findViewById(R.id.btn_root).setVisibility(hasSu() ? View.VISIBLE : View.GONE);
+        findViewById(R.id.btn_root).setOnClickListener(v -> applyWithRoot());
+        updateIpSteps();
+    }
+
+    private void suggestPhoneIp() {
+        String clock = typedClockIp();
+        if (clock == null) return;
+        phoneIp.setText(suggestIpFor(clock));
+        phoneMask.setText("255.255.255.0");
+        String[] p = clock.split("\\.");
+        phoneGw.setText(p[0] + "." + p[1] + "." + p[2] + ".1");
+    }
+
+    private static boolean validIp(String ip) {
+        if (!ip.matches("\\d{1,3}(\\.\\d{1,3}){3}")) return false;
+        for (String p : ip.split("\\.")) if (Integer.parseInt(p) > 255) return false;
+        return true;
+    }
+
+    private static int prefixOf(String mask) {
+        mask = mask.trim();
+        if (mask.matches("\\d{1,2}")) return Math.min(32, Integer.parseInt(mask));
+        if (!validIp(mask)) return 24;
+        int n = 0;
+        for (String p : mask.split("\\.")) n += Integer.bitCount(Integer.parseInt(p));
+        return n;
+    }
+
+    private static String networkOf(String ip, int prefix) {
+        String[] p = ip.split("\\.");
+        long v = 0;
+        for (String x : p) v = (v << 8) | Integer.parseInt(x);
+        long mask = prefix == 0 ? 0 : (0xFFFFFFFFL << (32 - prefix)) & 0xFFFFFFFFL;
+        v &= mask;
+        return ((v >> 24) & 255) + "." + ((v >> 16) & 255) + "." + ((v >> 8) & 255) + "." + (v & 255);
+    }
+
+    private void updateIpSteps() {
+        String ip = phoneIp.getText().toString().trim();
+        String mask = phoneMask.getText().toString().trim();
+        String gw = phoneGw.getText().toString().trim();
+        prefs.edit().putString("phone_ip", ip).putString("phone_mask", mask).putString("phone_gw", gw).apply();
+        TextView t = findViewById(R.id.ip_steps);
+        if (!validIp(ip)) {
+            t.setText("Escribe la IP para el celular o pulsa «Sugerir según la IP del reloj».");
+            return;
+        }
+        int prefix = prefixOf(mask);
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        sb.append("Pon estos datos en el celular:\n");
+        line(sb, "Configuración IP", "Estática / Manual");
+        line(sb, "Dirección IP", ip);
+        line(sb, "Máscara", (validIp(mask) ? mask : "255.255.255.0") + "  (prefijo " + prefix + ")");
+        line(sb, "Puerta de enlace", gw.isEmpty() ? "vacía" : gw);
+        line(sb, "DNS", "8.8.8.8");
+        int st = sb.length();
+        sb.append("\nPor cable: Ajustes → Conexiones / Red e Internet → Ethernet. Si tu celular no muestra «Ethernet», "
+                + "no permite IP fija por cable: usa un router y pon estos datos en su Wi-Fi (mantén presionada la red → "
+                + "Modificar → Opciones avanzadas → IP estática).\nToca este recuadro para copiar la IP.");
+        sb.setSpan(new ForegroundColorSpan(getColor(R.color.muted)), st, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        t.setText(sb);
+    }
+
+    private static void line(SpannableStringBuilder sb, String k, String v) {
+        sb.append("• ").append(k).append(": ");
+        int st = sb.length();
+        sb.append(v);
+        sb.setSpan(new StyleSpan(Typeface.BOLD), st, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append("\n");
+    }
+
+    private void copy(String text) {
+        if (text.isEmpty()) return;
+        ClipboardManager cb = getSystemService(ClipboardManager.class);
+        if (cb != null) cb.setPrimaryClip(ClipData.newPlainText("IP", text));
+        Toast.makeText(this, "Copiado: " + text, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Android no deja a las apps cambiar la IP: abrimos la pantalla de ajustes más cercana. */
+    private void openSettings(boolean ethernet) {
+        String ip = phoneIp.getText().toString().trim();
+        if (validIp(ip)) copy(ip);
+        List<Intent> tries = new ArrayList<>();
+        if (ethernet) {
+            tries.add(new Intent("android.settings.ETHERNET_SETTINGS"));
+            tries.add(new Intent().setClassName("com.android.settings", "com.android.settings.Settings$EthernetSettingsActivity"));
+            tries.add(new Intent().setClassName("com.android.settings", "com.android.settings.ethernet.EthernetSettings"));
+            tries.add(new Intent(Settings.ACTION_WIRELESS_SETTINGS));
+        } else {
+            tries.add(new Intent(Settings.ACTION_WIFI_SETTINGS));
+        }
+        tries.add(new Intent(Settings.ACTION_SETTINGS));
+        for (int i = 0; i < tries.size(); i++) {
+            try {
+                startActivity(tries.get(i).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                if (ethernet && i >= 3) {
+                    Toast.makeText(this, "Busca «Ethernet» en Conexiones o Red. Si no aparece, usa un router.", Toast.LENGTH_LONG).show();
+                }
+                return;
+            } catch (Exception ignored) { }
+        }
+    }
+
+    private static boolean hasSu() {
+        for (String p : new String[]{"/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su", "/system/sbin/su",
+                "/vendor/bin/su", "/debug_ramdisk/su", "/data/adb/magisk/su"}) {
+            if (new File(p).exists()) return true;
+        }
+        return false;
+    }
+
+    /** Solo celulares con root: asigna la IP directamente al adaptador. */
+    private void applyWithRoot() {
+        final String ip = phoneIp.getText().toString().trim();
+        final int prefix = prefixOf(phoneMask.getText().toString());
+        final String iface = wiredInterface();
+        if (!validIp(ip)) { toastDialog("IP", "Escribe una IP válida para el celular."); return; }
+        if (iface == null || !iface.matches("[A-Za-z0-9_.-]+")) {
+            toastDialog("Adaptador", "No se detecta el adaptador de red. Conéctalo con el cable puesto al reloj y vuelve a intentar.");
+            return;
+        }
+        final String net = networkOf(ip, prefix);
+        final TextView status = findViewById(R.id.ip_status);
+        status.setText("Aplicando IP con root…");
+        reader.execute(() -> {
+            String msg;
+            try {
+                String cmd = "ip link set " + iface + " up && ip addr flush dev " + iface + " scope global && ip addr add " + ip + "/" + prefix
+                        + " dev " + iface + " && (ip route replace " + net + "/" + prefix + " dev " + iface + " table local_network"
+                        + " || ip route replace " + net + "/" + prefix + " dev " + iface + ")";
+                Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", cmd});
+                if (!p.waitFor(25, TimeUnit.SECONDS)) {
+                    p.destroy();
+                    throw new IOException("El permiso de root no respondió (¿lo aceptaste?).");
+                }
+                String err = read(p.getErrorStream()).trim();
+                boolean ok = false;
+                NetworkInterface ni = NetworkInterface.getByName(iface);
+                if (ni != null) for (InetAddress a : Collections.list(ni.getInetAddresses())) if (ip.equals(a.getHostAddress())) ok = true;
+                msg = ok ? "✓ IP " + ip + "/" + prefix + " aplicada en " + iface + ". Se borra al desconectar el adaptador."
+                        : "No se pudo aplicar la IP. " + (err.isEmpty() ? "Código " + p.exitValue() : err);
+            } catch (Exception e) {
+                msg = "No se pudo usar root: " + e.getMessage();
+            }
+            final String m = msg;
+            ui.post(() -> { status.setText(m); refreshNetwork(); });
+        });
+    }
+
+    private static String read(InputStream is) throws IOException {
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+            String l;
+            while ((l = r.readLine()) != null) sb.append(l).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private String interfacesText() {
+        StringBuilder sb = new StringBuilder();
+        try {
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (ni.isLoopback() || !ni.isUp()) continue;
+                List<String> ips = new ArrayList<>();
+                for (InetAddress a : Collections.list(ni.getInetAddresses())) if (a instanceof Inet4Address) ips.add(a.getHostAddress());
+                sb.append(String.format(Locale.US, "%-8s ", ni.getName())).append(ips.isEmpty() ? "sin IPv4" : String.join(", ", ips)).append('\n');
+            }
+        } catch (Exception ignored) { }
+        List<String[]> usb = usbDevices();
+        for (String[] d : usb) sb.append("USB      ").append(d[0]).append("1".equals(d[1]) ? "  (red)" : "").append('\n');
+        return sb.length() == 0 ? "Sin interfaces activas." : sb.toString().trim();
+    }
+
+    // ── Asistencia descargada ───────────────────────────────────────────────
+    private void setupAsistencia() {
+        asisFile = findViewById(R.id.asis_file);
+        asisMonth = findViewById(R.id.asis_month);
+        asisSearch = findViewById(R.id.asis_search);
+        asisFile.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) { if (pos < asisFiles.length) openFile(asisFiles[pos]); }
+            @Override public void onNothingSelected(AdapterView<?> p) { }
+        });
+        asisMonth.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) { renderAsis(); }
+            @Override public void onNothingSelected(AdapterView<?> p) { }
+        });
+        asisSearch.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) { }
+            @Override public void onTextChanged(CharSequence c, int a, int b, int d) { }
+            @Override public void afterTextChanged(Editable e) { renderAsis(); }
+        });
+    }
+
+    private ArrayAdapter<String> adapter(List<String> items) {
+        ArrayAdapter<String> a = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, items);
+        a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        return a;
+    }
+
+    private void loadAsistencia() {
+        asisFiles = savedFiles();
+        TextView empty = findViewById(R.id.asis_empty);
+        if (asisFiles.length == 0) {
+            asisFile.setAdapter(adapter(Collections.singletonList("Sin descargas")));
+            asisMonth.setAdapter(adapter(Collections.singletonList("—")));
+            ((LinearLayout) findViewById(R.id.asis_list)).removeAllViews();
+            empty.setVisibility(View.VISIBLE);
+            empty.setText("Aún no hay descargas. Ve a la pestaña «Reloj» y descarga la asistencia.");
+            setStats("—", "—", "—");
+            return;
+        }
+        List<String> names = new ArrayList<>();
+        int sel = 0;
+        for (int i = 0; i < asisFiles.length; i++) {
+            names.add(fileLabel(asisFiles[i]));
+            if (asisFiles[i].getName().equals(loadedName)) sel = i;
+        }
+        asisFile.setAdapter(adapter(names));
+        asisFile.setSelection(sel);
+    }
+
+    private String fileLabel(File f) {
+        String n = f.getName().replace(".satec", "").replaceFirst("^satec_", "");
+        String when = new SimpleDateFormat("dd/MM HH:mm", Locale.US).format(new Date(f.lastModified()));
+        return n.replaceFirst("_\\d{8}_\\d{6}$", "") + " · " + when;
+    }
+
+    private void openFile(File f) {
+        if (f.getName().equals(loadedName) && loaded != null) {
+            fillMonths();
+            return;
+        }
+        TextView empty = findViewById(R.id.asis_empty);
+        empty.setVisibility(View.VISIBLE);
+        empty.setText("Abriendo descarga…");
+        ((LinearLayout) findViewById(R.id.asis_list)).removeAllViews();
+        reader.execute(() -> {
+            try {
+                Loaded l = parse(f);
+                ui.post(() -> { loaded = l; loadedName = f.getName(); fillMonths(); });
+            } catch (Exception e) {
+                ui.post(() -> empty.setText("No se pudo abrir el archivo: " + e.getMessage()));
+            }
+        });
+    }
+
+    private static String str(JsonReader r) throws IOException {
+        if (r.peek() == JsonToken.NULL) { r.nextNull(); return null; }
+        return r.nextString();
+    }
+
+    private static Loaded parse(File f) throws IOException {
+        Loaded l = new Loaded();
+        try (JsonReader r = new JsonReader(new InputStreamReader(new GZIPInputStream(new FileInputStream(f), 65536), StandardCharsets.UTF_8))) {
+            r.beginObject();
+            while (r.hasNext()) {
+                String k = r.nextName();
+                if (k.equals("users") || k.equals("records")) {
+                    boolean users = k.equals("users");
+                    r.beginArray();
+                    while (r.hasNext()) {
+                        String id = null, v = null;
+                        r.beginObject();
+                        while (r.hasNext()) {
+                            String n = r.nextName();
+                            if (n.equals("user_id")) id = str(r);
+                            else if (n.equals(users ? "name" : "timestamp")) v = str(r);
+                            else r.skipValue();
+                        }
+                        r.endObject();
+                        if (id == null) continue;
+                        if (users) l.names.put(id, v);
+                        else if (v != null && v.length() >= 16) l.recs.add(new String[]{id, v});
+                    }
+                    r.endArray();
+                } else if (k.equals("device")) {
+                    r.beginObject();
+                    while (r.hasNext()) {
+                        if (r.nextName().equals("serial")) l.serial = str(r);
+                        else r.skipValue();
+                    }
+                    r.endObject();
+                } else if (k.equals("label")) {
+                    l.label = str(r);
+                } else {
+                    r.skipValue();
+                }
+            }
+            r.endObject();
+        }
+        for (String[] rec : l.recs) {
+            String m = rec[1].substring(0, 7);
+            Integer c = l.months.get(m);
+            l.months.put(m, c == null ? 1 : c + 1);
+        }
+        return l;
+    }
+
+    private void fillMonths() {
+        asisMonths = new ArrayList<>(loaded.months.keySet());
+        List<String> labels = new ArrayList<>();
+        for (String m : asisMonths) labels.add(monthName(m) + "  (" + thousands(loaded.months.get(m)) + ")");
+        labels.add("Todos los meses  (" + thousands(loaded.recs.size()) + ")");
+        asisMonth.setAdapter(adapter(labels));
+        asisMonth.setSelection(0);
+        renderAsis();
+    }
+
+    private void setStats(String people, String punches, String days) {
+        ((TextView) findViewById(R.id.asis_people)).setText(people);
+        ((TextView) findViewById(R.id.asis_punches)).setText(punches);
+        ((TextView) findViewById(R.id.asis_days)).setText(days);
+    }
+
+    private void renderAsis() {
+        if (loaded == null || asisMonth.getAdapter() == null) return;
+        int pos = asisMonth.getSelectedItemPosition();
+        String month = pos >= 0 && pos < asisMonths.size() ? asisMonths.get(pos) : null;
+        String q = asisSearch.getText().toString().trim().toLowerCase(Locale.ROOT);
+        Map<String, TreeMap<String, List<String>>> byPerson = new HashMap<>();
+        Set<String> days = new HashSet<>();
+        int punches = 0;
+        for (String[] r : loaded.recs) {
+            if (month != null && !r[1].startsWith(month)) continue;
+            String day = r[1].substring(0, 10);
+            TreeMap<String, List<String>> d = byPerson.get(r[0]);
+            if (d == null) byPerson.put(r[0], d = new TreeMap<>());
+            List<String> t = d.get(day);
+            if (t == null) d.put(day, t = new ArrayList<>());
+            t.add(r[1].substring(11, 16));
+            days.add(day);
+            punches++;
+        }
+        setStats(String.valueOf(byPerson.size()), thousands(punches), String.valueOf(days.size()));
+        List<String> ids = new ArrayList<>(byPerson.keySet());
+        Collections.sort(ids, (a, b) -> nameOf(a).compareToIgnoreCase(nameOf(b)));
+        LinearLayout list = findViewById(R.id.asis_list);
+        list.removeAllViews();
+        int shown = 0;
+        for (String id : ids) {
+            String name = nameOf(id);
+            if (!q.isEmpty() && !name.toLowerCase(Locale.ROOT).contains(q) && !id.contains(q)) continue;
+            if (++shown > 300) break;
+            TreeMap<String, List<String>> d = byPerson.get(id);
+            int n = 0;
+            for (List<String> t : d.values()) n += t.size();
+            View row = getLayoutInflater().inflate(R.layout.row_person, list, false);
+            ((TextView) row.findViewById(R.id.person_badge)).setText(initials(name));
+            ((TextView) row.findViewById(R.id.person_name)).setText(name);
+            ((TextView) row.findViewById(R.id.person_meta)).setText(id + " · " + d.size() + (d.size() == 1 ? " día" : " días") + " · " + n + " marcaciones");
+            final int total = n;
+            row.setOnClickListener(v -> showPerson(id, name, d, total));
+            list.addView(row);
+        }
+        ((TextView) findViewById(R.id.asis_title)).setText(month == null ? "Personas · todos los meses" : "Personas · " + monthName(month));
+        TextView empty = findViewById(R.id.asis_empty);
+        empty.setVisibility(shown == 0 || shown > 300 ? View.VISIBLE : View.GONE);
+        empty.setText(shown == 0 ? "No hay marcaciones con ese filtro." : "Se muestran 300 personas; usa el buscador para encontrar a alguien.");
+    }
+
+    private String nameOf(String id) {
+        String n = loaded.names.get(id);
+        return n == null || n.trim().isEmpty() ? "ID " + id : n.trim();
+    }
+
+    private static String initials(String name) {
+        StringBuilder sb = new StringBuilder();
+        for (String p : name.split("\\s+")) {
+            if (!p.isEmpty() && Character.isLetter(p.charAt(0))) sb.append(Character.toUpperCase(p.charAt(0)));
+            if (sb.length() == 2) break;
+        }
+        return sb.length() == 0 ? "#" : sb.toString();
+    }
+
+    private static String shift(List<String> t) {
+        Collections.sort(t);
+        if (t.size() == 4) return "Mañana " + t.get(0) + " → " + t.get(1) + "   Tarde " + t.get(2) + " → " + t.get(3);
+        if (t.size() == 2) return "Entrada " + t.get(0) + "   Salida " + t.get(1);
+        return String.join("  ·  ", t);
+    }
+
+    private void showPerson(String id, String name, TreeMap<String, List<String>> days, int total) {
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        int muted = getColor(R.color.muted);
+        int st0 = sb.length();
+        sb.append("DNI / ID ").append(id).append(" · ").append(String.valueOf(days.size())).append(" días · ").append(String.valueOf(total)).append(" marcaciones\n");
+        sb.setSpan(new ForegroundColorSpan(muted), st0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        Calendar cal = Calendar.getInstance();
+        for (Map.Entry<String, List<String>> e : days.descendingMap().entrySet()) {
+            String d = e.getKey();
+            cal.set(Integer.parseInt(d.substring(0, 4)), Integer.parseInt(d.substring(5, 7)) - 1, Integer.parseInt(d.substring(8, 10)));
+            sb.append("\n");
+            int st = sb.length();
+            sb.append(DIAS[cal.get(Calendar.DAY_OF_WEEK) - 1]).append(" ").append(d.substring(8, 10)).append("/").append(d.substring(5, 7));
+            sb.setSpan(new StyleSpan(Typeface.BOLD), st, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.append("   ").append(shift(new ArrayList<>(e.getValue())));
+        }
+        new AlertDialog.Builder(this).setTitle(name).setMessage(sb).setPositiveButton("Cerrar", null).show();
     }
 
     @Override
@@ -218,6 +724,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         worker.shutdownNow();
+        reader.shutdownNow();
         super.onDestroy();
     }
 
@@ -361,6 +868,10 @@ public class MainActivity extends Activity {
         sb.append("\n").append(w != null ? "● Wi-Fi · IP " + w.getAddress().getHostAddress()
                 + (clock != null && sameSubnet(w, clock) ? " · misma red del reloj ✓" : "") : "○ Wi-Fi desconectado");
         netStatus.setText(sb.toString());
+        String first = sb.toString().split("\n")[0];
+        ((TextView) findViewById(R.id.net_chip)).setText(first.replace("Toca aquí para ver cómo resolverlo.", "").replace("Toca aquí para ver qué revisar.", "")
+                .replace("Toca aquí para ver qué hacer.", "").trim() + "\nRed e IP del celular ›");
+        ((TextView) findViewById(R.id.iface_list)).setText(interfacesText());
     }
 
     /** Red por la que se llega al reloj: la que esté en su misma subred (cable primero), si no el cable con IP, si no la de por defecto. */
@@ -523,7 +1034,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.month_card).setVisibility(View.VISIBLE);
         findViewById(R.id.month_card).requestFocus();
         View card = findViewById(R.id.month_card);
-        card.post(() -> ((android.widget.ScrollView) findViewById(R.id.root)).smoothScrollTo(0, card.getTop() - 24));
+        card.post(() -> ((ScrollView) findViewById(R.id.scroll_reloj)).smoothScrollTo(0, card.getTop() - 24));
     }
 
     private void checkMonths(int newest) {
@@ -689,6 +1200,7 @@ public class MainActivity extends Activity {
         resultCard.setVisibility(View.VISIBLE);
         resultText.setText(msg);
         lastFile = f;
+        if (f != null) { loadedName = f.getName(); loaded = null; } // Asistencia abre la descarga nueva
         findViewById(R.id.result_actions).setVisibility(f != null ? View.VISIBLE : View.GONE);
         refreshFiles();
     }
@@ -719,6 +1231,7 @@ public class MainActivity extends Activity {
     }
 
     private void refreshFiles() {
+        if (tabs != null && currentTab == 2) loadAsistencia();
         filesList.removeAllViews();
         File[] files = savedFiles();
         Map<String, Boolean> sent = new HashMap<>();
