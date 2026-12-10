@@ -377,10 +377,230 @@
     .toast.error::before { content:"!"; font-weight:800; width:20px; height:20px; border-radius:50%; background:rgba(255,255,255,.25); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
     .modal-card { border-radius:18px; animation:slideIn .2s ease; }
 
+    /* Menú lateral v2.10 */
+    .logo { position:relative; }
+    .logo-text { min-width:0; flex:1; }
+    .nav-collapse { width:28px; height:28px; flex-shrink:0; border:0; border-radius:9px; background:rgba(255,255,255,.18); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:.15s; }
+    .nav-collapse:hover { background:rgba(255,255,255,.32); }
+    .nav-collapse svg { width:16px; height:16px; transition:transform .2s; }
+    .nav-section { display:flex; align-items:center; gap:8px; }
+    .nav-section::after { content:""; flex:1; height:1px; background:rgba(255,255,255,.18); }
+    .nav-badge { margin-left:auto; min-width:20px; height:20px; padding:0 6px; border-radius:999px; font-size:11px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; line-height:1; }
+    .nav-badge[hidden] { display:none; }
+    .nav-badge.warn { background:#fbbf24; color:#4a2c00; }
+    .nav-badge.ok { background:rgba(255,255,255,.92); color:#045c22; }
+    .sidebar-mini-brand { display:none; }
+    .layout { transition:grid-template-columns .22s ease; }
+    body.nav-collapsed .layout { grid-template-columns:76px minmax(0,1fr); }
+    body.nav-collapsed .sidebar { padding:18px 10px; }
+    body.nav-collapsed .logo { flex-direction:column; padding:8px 4px; gap:8px; }
+    body.nav-collapsed .logo-text, body.nav-collapsed .rail-label, body.nav-collapsed .sidebar-footer > div:not(.sidebar-mini-brand) { display:none; }
+    body.nav-collapsed .nav-collapse svg { transform:rotate(180deg); }
+    body.nav-collapsed .nav-section { font-size:0; padding:12px 6px 6px; }
+    body.nav-collapsed .nav-btn { justify-content:center; padding:11px 0; }
+    body.nav-collapsed .nav-btn.active::before { left:-10px; }
+    body.nav-collapsed .nav-badge { position:absolute; top:3px; right:5px; min-width:16px; height:16px; font-size:10px; padding:0 4px; margin:0; }
+    body.nav-collapsed .sidebar-footer { padding:12px 0 6px; text-align:center; }
+    body.nav-collapsed .sidebar-mini-brand { display:block; font-size:9px; font-weight:800; letter-spacing:.1em; color:rgba(255,255,255,.75); }
+
     @media(max-width:900px){
+      .nav-collapse{display:none}
+      body.nav-collapsed .layout{grid-template-columns:1fr}
       .page{padding:16px 16px 0}
       .nav-btn.active::before{display:none}
       .table-wrap{max-height:none}
+    }
+
+    /* —— Encabezado con acciones —— */
+    .page-header-row { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; }
+    .header-actions { display:flex; gap:10px; flex-wrap:wrap; }
+    .hint-line { font-size:12px; color:var(--muted); margin:2px 0 0; }
+    .empty-state { grid-column:1/-1; text-align:center; padding:44px 20px; border:1.5px dashed var(--border); border-radius:18px; background:var(--surface); }
+    .empty-state .empty-ico { width:56px; height:56px; margin:0 auto 12px; border-radius:18px; display:flex; align-items:center; justify-content:center; background:var(--surface2); color:var(--accent); }
+    .empty-state .empty-ico svg { width:28px; height:28px; }
+    .empty-state h4 { font-size:16px; margin-bottom:6px; }
+    .empty-state p { font-size:13px; color:var(--muted); margin-bottom:16px; }
+
+    /* —— Relojes —— */
+    .clock-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:18px; }
+    .cs-item { display:flex; align-items:center; gap:12px; padding:14px 16px; background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); min-width:0; }
+    .cs-item b { display:block; font-size:22px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1.1; }
+    .cs-item span:not(.cs-ico) { font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
+    .cs-ico { width:38px; height:38px; flex-shrink:0; border-radius:12px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:16px; }
+    .cs-ico.b { background:linear-gradient(135deg,#0840a8,#2563eb); }
+    .cs-ico.g { background:linear-gradient(135deg,#088830,#10b981); }
+    .cs-ico.o { background:linear-gradient(135deg,#b45309,#f59e0b); }
+    .cs-ico.c { background:linear-gradient(135deg,#0284c7,#38bdf8); }
+    .add-device-card { border-color:color-mix(in srgb, var(--accent) 35%, var(--border)); }
+    .add-device-grid { display:grid; grid-template-columns:1.2fr 1.4fr 1.2fr .7fr .9fr; gap:12px; }
+    .info-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:12px; }
+    .info-grid > div { padding:10px 12px; border-radius:12px; background:var(--surface2); border:1px solid var(--border); min-width:0; }
+    .info-grid span { display:block; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+    .info-grid b { display:block; font-size:13px; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .clock-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:16px; margin-bottom:24px; }
+    .clock-card { --st:#94a3b8; position:relative; background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:18px 18px 14px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:14px; min-width:0; overflow:visible; }
+    .clock-card::before { content:""; position:absolute; left:0; top:16px; bottom:16px; width:4px; border-radius:0 4px 4px 0; background:var(--st); }
+    .clock-card.st-ok { --st:#10b981; } .clock-card.st-err { --st:#f43f5e; } .clock-card.st-stale { --st:#f59e0b; }
+    .clock-card.st-never { --st:#94a3b8; } .clock-card.st-excel { --st:#0ea5e9; }
+    .clock-top { display:flex; align-items:center; gap:12px; min-width:0; }
+    .clock-ico { width:46px; height:46px; flex-shrink:0; border-radius:14px; display:flex; align-items:center; justify-content:center; color:#fff; background:linear-gradient(135deg,#0840a8,#088830); box-shadow:0 8px 18px rgba(8,64,168,.18); }
+    .clock-card.st-excel .clock-ico { background:linear-gradient(135deg,#0284c7,#38bdf8); }
+    .clock-ico svg { width:24px; height:24px; }
+    .clock-title { min-width:0; flex:1; }
+    .clock-title h4 { font-size:15px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .clock-title span { display:block; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .clock-state { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; font-size:11px; font-weight:800; white-space:nowrap; color:var(--st); background:color-mix(in srgb, var(--st) 13%, transparent); }
+    .clock-state i { width:7px; height:7px; border-radius:50%; background:var(--st); box-shadow:0 0 0 3px color-mix(in srgb, var(--st) 25%, transparent); }
+    .clock-stats { display:grid; grid-template-columns:.9fr 1.1fr 1.2fr; gap:8px; }
+    .clock-stats > div { padding:10px 12px; border-radius:12px; background:var(--surface2); min-width:0; }
+    .clock-stats b { display:block; font-size:16px; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .clock-stats span { display:block; font-size:11px; font-weight:600; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .clock-error { font-size:12px; color:var(--alert-error-text); background:var(--alert-error-bg); border:1px solid var(--alert-error-border); border-radius:10px; padding:8px 10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .clock-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding-top:12px; border-top:1px solid var(--border); }
+    .clock-serial { font-size:11px; color:var(--muted); font-family:ui-monospace,Consolas,monospace; }
+    .clock-actions { display:flex; gap:8px; align-items:center; }
+    details.more-menu { position:relative; }
+    .clock-card:has(details.more-menu[open]) { z-index:30; }
+    details.more-menu > summary { list-style:none; cursor:pointer; user-select:none; }
+    details.more-menu > summary::-webkit-details-marker { display:none; }
+    .menu-pop { position:absolute; right:0; z-index:60; min-width:232px; padding:6px; top:calc(100% + 6px); background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:0 18px 40px rgba(18,32,24,.18); animation:slideIn .15s ease; }
+    .menu-pop button { width:100%; display:flex; align-items:center; gap:8px; padding:9px 10px; border:0; border-radius:9px; background:transparent; color:var(--text); font-family:inherit; font-size:13px; text-align:left; cursor:pointer; }
+    .menu-pop button:hover { background:var(--surface2); }
+    .menu-pop button.danger { color:var(--danger); }
+    .menu-label { font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding:8px 10px 4px; }
+    .menu-sep { height:1px; background:var(--border); margin:5px 4px; }
+
+    /* —— Sedes con mapa —— */
+    .sedes-layout { display:grid; grid-template-columns:minmax(300px,380px) minmax(0,1fr); gap:16px; align-items:start; }
+    .sedes-side { display:flex; flex-direction:column; gap:12px; max-height:calc(100vh - 190px); overflow:auto; padding-right:2px; }
+    .sede-new { display:flex; gap:8px; }
+    .sede-new input { flex:1; min-width:0; padding:10px 12px; background:var(--bg); border:1px solid var(--border); border-radius:10px; color:var(--text); font-family:inherit; font-size:14px; }
+    .sede-new input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(8,136,48,.16); }
+    .sede-block { background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); overflow:hidden; }
+    .sede-head { display:flex; align-items:center; gap:10px; padding:12px 14px; }
+    .sede-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; box-shadow:0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); }
+    .sede-head .meta { flex:1; min-width:0; }
+    .sede-head h4 { font-size:14px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sede-head p { font-size:11px; color:var(--muted); margin-top:1px; }
+    .icon-btn { width:30px; height:30px; flex-shrink:0; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--muted); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; font-size:13px; transition:.15s; }
+    .icon-btn:hover { color:var(--accent); border-color:var(--accent); }
+    .icon-btn.danger:hover { color:var(--danger); border-color:var(--danger); }
+    .sede-clocks { border-top:1px solid var(--border); }
+    .sede-clock { display:flex; align-items:center; gap:10px; padding:9px 14px; font-size:13px; cursor:pointer; transition:background .12s; }
+    .sede-clock:hover { background:var(--row-hover); }
+    .sede-clock + .sede-clock { border-top:1px dashed var(--border); }
+    .sede-clock .nm { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+    .sede-clock .kind { font-size:10px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+    .sede-clock .loc { font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; white-space:nowrap; }
+    .sede-clock .loc.on { background:rgba(8,136,48,.12); color:var(--accent); }
+    .sede-clock .loc.off { background:rgba(245,158,11,.14); color:var(--warn); }
+    .sede-clock.placing { background:rgba(14,165,233,.12); }
+    .sede-empty { padding:10px 14px; font-size:12px; color:var(--muted); }
+    .map-card { position:relative; padding:0; overflow:hidden; margin-bottom:0; }
+    .map-toolbar { display:flex; gap:8px; align-items:center; padding:12px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+    .map-toolbar .search-wrap { flex:1 1 260px; min-width:200px; }
+    .map-toolbar .search-wrap input { padding:9px 12px 9px 36px; font-size:13px; border-radius:10px; width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); font-family:inherit; }
+    #sedes-map { height:calc(100vh - 260px); min-height:420px; background:var(--surface2); }
+    .map-banner { position:absolute; left:50%; top:70px; transform:translateX(-50%); z-index:500; display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:999px; background:#0840a8; color:#fff; font-size:13px; font-weight:600; box-shadow:0 12px 28px rgba(8,64,168,.35); white-space:nowrap; }
+    .map-banner[hidden] { display:none; }
+    .map-banner button { border:0; border-radius:999px; padding:5px 10px; background:rgba(255,255,255,.2); color:#fff; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+    .map-legend { position:absolute; left:12px; bottom:12px; z-index:500; display:flex; gap:10px; padding:7px 12px; border-radius:999px; background:color-mix(in srgb, var(--surface) 92%, transparent); border:1px solid var(--border); font-size:11px; color:var(--muted); font-weight:600; }
+    .map-legend span { display:inline-flex; align-items:center; gap:5px; }
+    .map-fallback { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; gap:8px; padding:24px; text-align:center; color:var(--muted); font-size:13px; }
+    .search-results { position:absolute; z-index:600; left:12px; right:12px; top:58px; background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); padding:6px; max-height:260px; overflow:auto; }
+    .search-results[hidden] { display:none; }
+    .search-results button { display:block; width:100%; text-align:left; padding:9px 10px; border:0; background:transparent; border-radius:8px; color:var(--text); font-family:inherit; font-size:12px; cursor:pointer; }
+    .search-results button:hover { background:var(--surface2); }
+    .clock-pin { width:30px; height:30px; border-radius:50% 50% 50% 0; transform:rotate(-45deg); display:flex; align-items:center; justify-content:center; border:3px solid #fff; box-shadow:0 6px 14px rgba(0,0,0,.3); }
+    .clock-pin span { transform:rotate(45deg); color:#fff; font-size:12px; font-weight:800; }
+    .clock-pin.remote { border-style:dashed; }
+    .leaflet-popup-content { font-family:'Inter',sans-serif; font-size:12px; line-height:1.5; margin:12px 14px; }
+    .pop-title { font-size:14px; font-weight:800; margin-bottom:2px; }
+    .pop-sub { color:#5a6b70; margin-bottom:8px; }
+    .pop-actions { display:flex; gap:6px; margin-top:8px; }
+    .pop-actions button { border:1px solid rgba(8,64,168,.2); background:#fff; border-radius:8px; padding:5px 9px; font-size:11px; font-weight:700; cursor:pointer; font-family:inherit; }
+    .pop-actions button:hover { border-color:#088830; color:#088830; }
+    .leaflet-container { font-family:'Inter',sans-serif; }
+
+    /* —— Exportación —— */
+    .modal-card.export-card { max-width:680px; padding:0; overflow:hidden; display:flex; flex-direction:column; max-height:calc(100vh - 40px); }
+    .export-head { padding:20px 24px 14px; border-bottom:1px solid var(--border); }
+    .export-head h3 { margin:0 0 8px; }
+    .export-scope { display:flex; flex-wrap:wrap; gap:6px; }
+    .export-scope span { font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px; background:var(--surface2); border:1px solid var(--border); color:var(--muted); }
+    .export-scope span b { color:var(--text); }
+    .export-body { padding:16px 24px; overflow:auto; }
+    .export-group-title { font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:4px 0 8px; }
+    .export-options { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
+    .export-opt { position:relative; display:flex; gap:10px; align-items:flex-start; padding:11px 12px; border:1.5px solid var(--border); border-radius:12px; cursor:pointer; background:var(--surface); transition:.12s; }
+    .export-opt:hover { border-color:color-mix(in srgb, var(--accent) 50%, var(--border)); }
+    .export-opt input { position:absolute; opacity:0; pointer-events:none; }
+    .export-opt .fmt { flex-shrink:0; width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; color:#fff; }
+    .export-opt .fmt.xlsx { background:linear-gradient(135deg,#047857,#22c55e); }
+    .export-opt .fmt.csv { background:linear-gradient(135deg,#475569,#94a3b8); }
+    .export-opt b { display:block; font-size:13px; }
+    .export-opt small { display:block; font-size:11px; color:var(--muted); line-height:1.35; margin-top:2px; }
+    .export-opt:has(input:checked) { border-color:var(--accent); background:rgba(8,136,48,.06); box-shadow:0 0 0 3px rgba(8,136,48,.12); }
+    .export-opt:has(input:disabled) { opacity:.45; cursor:not-allowed; }
+    .export-file { display:flex; gap:8px; align-items:center; }
+    .export-file input { flex:1; }
+    .export-file .ext { font-size:13px; font-weight:700; color:var(--muted); }
+    .export-recent { margin-top:6px; border-top:1px solid var(--border); padding-top:12px; }
+    .export-recent-item { display:flex; align-items:center; gap:10px; padding:7px 0; font-size:12px; }
+    .export-recent-item .nm { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+    .export-recent-item .when { color:var(--muted); white-space:nowrap; }
+    .export-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 24px; border-top:1px solid var(--border); background:var(--surface2); flex-wrap:wrap; }
+    .toast .toast-actions { display:flex; gap:6px; margin-left:8px; }
+    .toast .toast-actions button { border:0; border-radius:8px; padding:5px 10px; background:rgba(255,255,255,.22); color:#fff; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+    .toast .toast-actions button:hover { background:rgba(255,255,255,.34); }
+    .report-actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:16px; }
+    .report-actions .spacer { flex:1; }
+
+    /* —— Conexión remota —— */
+    .remote-grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:16px; align-items:start; }
+    .url-field { display:flex; align-items:center; gap:8px; padding:6px 6px 6px 12px; border:1px solid var(--border); border-radius:12px; background:var(--bg); }
+    .url-field input, .url-field code { flex:1; min-width:0; border:0; background:transparent; color:var(--text); font-family:ui-monospace,Consolas,monospace; font-size:13px; outline:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .url-label { display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700; color:var(--muted); margin:14px 0 6px; }
+    .url-label:first-of-type { margin-top:0; }
+    .pill { font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; padding:3px 8px; border-radius:999px; }
+    .pill.ok { background:rgba(8,136,48,.12); color:var(--accent); }
+    .pill.warn { background:rgba(245,158,11,.15); color:var(--warn); }
+    .pill.muted { background:var(--surface2); color:var(--muted); }
+    .remote-list { display:flex; flex-direction:column; gap:8px; }
+    .remote-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:center; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface2); }
+    .remote-row .nm { font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .remote-row .sub { font-size:11px; color:var(--muted); font-family:ui-monospace,Consolas,monospace; }
+    .remote-row .ctrls { display:flex; gap:6px; align-items:center; }
+    .remote-row select, .remote-row input { padding:6px 8px; font-size:12px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); font-family:inherit; max-width:130px; }
+    .remote-row details { grid-column:1/-1; }
+    .remote-row details summary { font-size:11px; color:var(--muted); cursor:pointer; }
+    .remote-row .opts { margin-top:6px; font-size:11px; font-family:ui-monospace,Consolas,monospace; color:var(--muted); background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:8px; white-space:pre-wrap; word-break:break-all; max-height:140px; overflow:auto; }
+    .guide { border:1px solid var(--border); border-radius:14px; background:var(--surface); margin-bottom:10px; overflow:hidden; }
+    .guide > summary { list-style:none; display:flex; align-items:center; gap:12px; padding:14px 16px; cursor:pointer; }
+    .guide > summary::-webkit-details-marker { display:none; }
+    .guide > summary::after { content:"›"; margin-left:auto; font-size:20px; color:var(--muted); transition:transform .15s; }
+    .guide[open] > summary::after { transform:rotate(90deg); }
+    .guide > summary .g-ico { width:32px; height:32px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:var(--surface2); font-size:15px; flex-shrink:0; }
+    .guide > summary b { display:block; font-size:14px; }
+    .guide > summary small { display:block; font-size:12px; color:var(--muted); }
+    .guide .guide-body { padding:0 16px 14px 60px; }
+    .guide .steps li { padding:9px 0 9px 36px; font-size:13px; }
+    .guide .steps li::before { width:22px; height:22px; font-size:11px; top:9px; }
+    .kv { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; font-size:12px; margin-top:12px; }
+    .kv dt { color:var(--muted); font-weight:700; }
+    .kv dd { font-family:ui-monospace,Consolas,monospace; }
+
+    @media(max-width:1200px){
+      .clock-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .add-device-grid{grid-template-columns:1fr 1fr}
+      .info-grid{grid-template-columns:1fr 1fr}
+      .sedes-layout,.remote-grid{grid-template-columns:1fr}
+      .sedes-side{max-height:none}
+    }
+    @media(max-width:640px){
+      .export-options{grid-template-columns:1fr}
+      .clock-grid{grid-template-columns:1fr}
+      .clock-stats{grid-template-columns:1fr 1fr}
     }
   </style>
 </head>
@@ -391,9 +611,12 @@
     <button class="sidebar-close" id="sidebar-close" aria-label="Cerrar menú">✕</button>
     <div class="logo">
       <img class="logo-icon-img" src="/assets/icon.png" alt="SATEC">
-      <div><h1>SATEC</h1><span>Asistencia</span><div class="logo-sub">Relojes biométricos</div></div>
+      <div class="logo-text"><h1>SATEC</h1><span>Asistencia</span><div class="logo-sub">Relojes biométricos</div></div>
+      <button class="nav-collapse" id="nav-collapse" type="button" onclick="toggleNavCollapsed()" title="Contraer menú" aria-label="Contraer menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
     </div>
-    <div class="nav-section">Menú</div>
+    <div class="nav-section">Principal</div>
     <nav class="nav">
       <button class="nav-btn active" data-page="dashboard" data-module="dashboard" title="Inicio">
         <span class="rail-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
@@ -402,6 +625,7 @@
       <button class="nav-btn" data-page="devices" data-module="devices" title="Relojes biométricos">
         <span class="rail-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
         <span class="rail-label">Relojes</span>
+        <span class="nav-badge warn" id="nav-badge-devices" title="Relojes con error de sincronización" hidden></span>
       </button>
       <button class="nav-btn" data-page="attendance" data-module="attendance" title="Control de asistencia">
         <span class="rail-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
@@ -416,7 +640,7 @@
         <span class="rail-label">Tardanzas</span>
       </button>
     </nav>
-    <div class="nav-section">Más</div>
+    <div class="nav-section">Configuración</div>
     <nav class="nav">
       <button class="nav-btn" data-page="more" data-module="more" title="Más opciones">
         <span class="rail-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
@@ -433,6 +657,7 @@
       <button class="nav-btn" data-page="internet" data-module="internet" title="Conexión remota">
         <span class="rail-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></span>
         <span class="rail-label">Remoto</span>
+        <span class="nav-badge ok" id="nav-badge-adms" title="Relojes remotos en línea" hidden></span>
       </button>
       <button class="nav-btn" data-page="accounts" data-module="accounts" id="nav-accounts" style="display:none" title="Usuarios del sistema">
         <span class="rail-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z"/></svg></span>
@@ -447,6 +672,7 @@
       <div class="author-kicker">Autor</div>
       <div class="author-name" data-brand>Wamb Groups</div>
       <div class="author-sub">Escritorio para PC</div>
+      <div class="sidebar-mini-brand" title="SATEC">SATEC</div>
     </div>
   </aside>
 
@@ -589,85 +815,85 @@
     </section>
 
     <section class="page" id="page-sedes">
-      <div class="page-header"><h2>Sedes / Sucursales</h2><p>Organiza tus relojes por ubicación. Desde aquí también puedes editar el horario de cada sede.</p></div>
-      <div class="grid-2">
-        <div class="card">
-          <h3>Nueva sede</h3>
-          <div class="form-group"><label>Nombre de la sede</label><input id="sede-name" placeholder="Ej: Lima Centro, Arequipa, Cusco"></div>
-          <button class="btn btn-primary" onclick="saveSede()">➕ Crear sede</button>
+      <div class="page-header page-header-row">
+        <div><h2>Sedes y ubicación de relojes</h2><p>Organiza los relojes por sede y márcalos en el mapa.</p></div>
+      </div>
+      <div class="sedes-layout">
+        <div class="sedes-side">
+          <div class="card" style="margin:0;padding:14px">
+            <div class="sede-new">
+              <input id="sede-name" placeholder="Nueva sede, ej: Lima Centro" onkeydown="if(event.key==='Enter')saveSede()">
+              <button class="btn btn-primary" type="button" onclick="saveSede()">＋ Crear</button>
+            </div>
+          </div>
+          <div id="sedes-list"><div class="empty">Cargando...</div></div>
         </div>
-        <div class="card">
-          <h3>Sedes registradas</h3>
-          <div id="sedes-list" class="empty">Cargando...</div>
+        <div class="card map-card">
+          <div class="map-toolbar">
+            <div class="search-wrap">
+              <svg class="search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input type="search" id="map-search" placeholder="Buscar dirección o lugar…" onkeydown="if(event.key==='Enter'){event.preventDefault();searchMapPlace()}">
+            </div>
+            <button class="btn btn-outline btn-sm" type="button" onclick="searchMapPlace()">Buscar</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="fitAllClocks()" title="Ver todos los relojes ubicados">⤢ Ver todos</button>
+          </div>
+          <div class="search-results" id="map-search-results" hidden></div>
+          <div class="map-banner" id="map-banner" hidden>
+            <span>📍 Haz clic en el mapa para ubicar <strong id="map-banner-name">—</strong></span>
+            <button type="button" onclick="cancelPlacing()">Cancelar</button>
+          </div>
+          <div id="sedes-map"></div>
+          <div class="map-legend"><span>● Reloj local (IP)</span><span>◌ Reloj remoto (ADMS)</span></div>
         </div>
       </div>
     </section>
 
     <!-- DEVICES -->
     <section class="page" id="page-devices">
-      <div class="page-header"><h2>Relojes Biométricos</h2><p>Administra dispositivos ZKTeco por sede y sincroniza marcaciones</p></div>
+      <div class="page-header page-header-row">
+        <div><h2>Relojes biométricos</h2><p>Estado de cada reloj y sincronización de marcaciones.</p></div>
+        <div class="header-actions">
+          <button class="btn btn-outline" type="button" id="add-device-toggle" onclick="toggleAddDevice()">＋ Agregar reloj</button>
+          <button class="btn btn-primary" type="button" id="sync-all-btn" onclick="syncAllDevices()">🔄 Sincronizar todos</button>
+        </div>
+      </div>
       <div class="alert alert-warn" id="devices-vercel-warning" style="display:none">
         <strong>⚠️ Estás en Vercel (nube).</strong> La prueba por IP solo funciona en tu red local.
         Ejecuta <code>INICIAR.bat</code> en tu PC y abre <code>http://127.0.0.1:8000</code>.
         Para relojes remotos usa <strong>Conexión Remota (ADMS)</strong> con
         <code id="devices-adms-url">https://sisat.vercel.app/iclock/</code>.
       </div>
-      <div class="alert alert-info" id="devices-local-hint" style="display:none">
-        <strong>Conexión local:</strong> El reloj y esta PC deben estar en la misma red.
-        IP típica: <code>192.168.x.x</code>, puerto <code>4370</code>. Si falla el ping pero el reloj responde, la conexión TCP se intenta automáticamente.
+
+      <div class="clock-summary" id="clock-summary">
+        <div class="cs-item"><span class="cs-ico b">⏱</span><div><b id="cs-total">—</b><span>Relojes</span></div></div>
+        <div class="cs-item"><span class="cs-ico g">✓</span><div><b id="cs-ok">—</b><span>Al día</span></div></div>
+        <div class="cs-item"><span class="cs-ico o">!</span><div><b id="cs-err">—</b><span>Con error</span></div></div>
+        <div class="cs-item"><span class="cs-ico c">≡</span><div><b id="cs-records">—</b><span>Marcaciones guardadas</span></div></div>
       </div>
-      <div class="grid-2">
-        <div class="card">
-          <h3>Agregar dispositivo</h3>
+
+      <div class="card add-device-card" id="add-device-card" hidden>
+        <div class="card-head">
+          <h3>Agregar reloj</h3>
+          <button class="btn btn-outline btn-sm" type="button" onclick="toggleAddDevice(false)">Cerrar</button>
+        </div>
+        <div class="add-device-grid">
           <div class="form-group"><label>Sede</label><select id="dev-sede"></select></div>
-          <div class="form-group"><label>Nombre del reloj</label><input id="dev-name" placeholder="Ej: Entrada Principal" value="Reloj biométrico"></div>
+          <div class="form-group"><label>Nombre del reloj</label><input id="dev-name" placeholder="Ej: Entrada principal" value="Reloj biométrico"></div>
           <div class="form-group"><label>IP del reloj</label><input id="dev-ip" placeholder="192.168.0.7"></div>
           <div class="form-group"><label>Puerto</label><input id="dev-port" type="number" value="4370"></div>
-          <div class="form-group"><label>Contraseña (comunicación)</label><input id="dev-pass" type="number" value="0"></div>
-          <div class="btn-row">
-            <button class="btn btn-outline" onclick="testConnection()">🔍 Probar conexión</button>
-            <button class="btn btn-primary" onclick="saveDevice()">💾 Guardar</button>
-          </div>
-          <div id="test-result"></div>
+          <div class="form-group"><label>Clave de comunicación</label><input id="dev-pass" type="number" value="0"></div>
         </div>
-        <div class="card">
-          <h3>Información del dispositivo</h3>
-          <div id="device-info-panel" class="empty">Prueba la conexión para ver detalles</div>
+        <p class="hint-line" id="devices-local-hint" style="display:none">El reloj y esta PC deben estar en la misma red. IP típica <code>192.168.x.x</code>, puerto <code>4370</code>.</p>
+        <div class="btn-row">
+          <button class="btn btn-outline" type="button" onclick="testConnection()">🔍 Probar conexión</button>
+          <button class="btn btn-primary" type="button" onclick="saveDevice()">💾 Guardar reloj</button>
         </div>
+        <div id="test-result"></div>
+        <div id="device-info-panel"></div>
       </div>
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:8px">
-          <h3 style="margin:0">Dispositivos guardados</h3>
-          <button class="btn btn-success btn-sm" type="button" id="sync-all-btn" onclick="syncAllDevices()">🔄 Sincronizar todos</button>
-        </div>
-        <p style="font-size:13px;color:var(--muted);margin-bottom:14px">
-          Conecta tu laptop al reloj por cable de red. <strong>Sincronizar</strong> lee los empleados del reloj
-          y guarda las marcaciones nuevas en la base de datos local (sin borrar lo que ya está).
-        </p>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:16px;font-size:12px;color:var(--muted)">
-          <div><strong>🔄 Sincronizar</strong> — Usuarios + marcaciones → base local.</div>
-          <div><strong>📋 Asistencia</strong> — Descarga CSV de marcaciones directo del reloj.</div>
-          <div><strong>👥 Usuarios</strong> — Descarga CSV de empleados del reloj.</div>
-          <div><strong>ℹ️ Info</strong> — Descarga JSON con datos técnicos del dispositivo.</div>
-          <div><strong>🕐 Hora</strong> — Ajusta la hora del reloj a la de tu laptop.</div>
-          <div><strong>📦 ZIP</strong> — Info + usuarios + asistencia en un solo archivo.</div>
-        </div>
-        <div id="device-sync-result" style="display:none"></div>
-        <div id="devices-list"></div>
-      </div>
-      <div class="card">
-        <h3>💾 Respaldo del sistema</h3>
-        <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Exporta o restaura la base de datos completa (empleados, marcaciones, sedes, relojes y configuración). También está en <strong>Sistema</strong>.</p>
-        <div class="btn-row" style="margin-top:0">
-          <button class="btn btn-primary" type="button" onclick="exportBackup()">📦 Exportar base de datos</button>
-          <label class="btn btn-outline" style="cursor:pointer">
-            📂 Restaurar base de datos
-            <input type="file" id="backup-restore-input" accept=".zip" style="display:none" onchange="restoreBackup(this)">
-          </label>
-          <button class="btn btn-outline" type="button" onclick="showPage('system')">⚙️ Ir a Sistema</button>
-        </div>
-        <p style="font-size:12px;color:var(--muted);margin-top:12px">El archivo incluye <code>attendance.db</code> y credenciales. Guárdalo en un lugar seguro.</p>
-      </div>
+
+      <div id="device-sync-result" style="display:none"></div>
+      <div id="devices-list" class="clock-grid"></div>
     </section>
 
     <!-- ATTENDANCE -->
@@ -729,21 +955,15 @@
         </div>
 
         <div class="attendance-advanced-only">
-          <div class="btn-row">
-            <button class="btn btn-primary" onclick="loadReport()">🔍 Generar reporte</button>
-            <button class="btn btn-primary" onclick="loadTardinessReport()">⏰ Reporte tardanzas</button>
-            <button class="btn btn-primary" onclick="loadPunchObservations()">🔎 Observar marcaciones</button>
-            <button class="btn btn-primary" onclick="loadMonthlyTardinessReport()">📅 Tardanzas del mes</button>
-            <button class="btn btn-success" onclick="exportTardinessXLSX()">📊 Excel tardanzas</button>
-            <button class="btn btn-outline" onclick="exportTardinessCSV('person')">📄 CSV por empleado</button>
-            <button class="btn btn-outline" onclick="exportTardinessCSV('detail')">📄 CSV detalle diario</button>
-            <button class="btn btn-success" onclick="exportXLSX('person')">📊 Excel por PERSONA</button>
-            <button class="btn btn-success" onclick="exportXLSX('sede')">🏢 Excel por SEDE</button>
-            <button class="btn btn-outline" onclick="exportCSV()">📄 CSV</button>
+          <div class="report-actions">
+            <button class="btn btn-primary" type="button" onclick="loadReport()">🔍 Generar reporte</button>
+            <button class="btn btn-outline" type="button" onclick="loadTardinessReport()">⏰ Tardanzas</button>
+            <button class="btn btn-outline" type="button" onclick="loadPunchObservations()">🔎 Observar marcaciones</button>
+            <button class="btn btn-outline" type="button" onclick="loadMonthlyTardinessReport()">📅 Tardanzas del mes</button>
+            <span class="spacer"></span>
+            <button class="btn btn-success" type="button" onclick="openExportModal()">⬇ Exportar…</button>
           </div>
-          <p style="font-size:12px;color:var(--muted);margin-top:10px">
-            <strong>Modo avanzado:</strong> filtros por reloj y empleado, tardanzas, múltiples formatos de exportación.
-          </p>
+          <p class="hint-line" style="margin-top:10px">Filtra por reloj y empleado. <strong>Exportar</strong> reúne todos los formatos: Excel por persona, por sede, tardanzas y CSV.</p>
         </div>
       </div>
 
@@ -754,8 +974,7 @@
             <div class="easy-results-meta" id="easy-results-meta">—</div>
           </div>
           <div class="btn-row" style="margin:0">
-            <button class="btn btn-success btn-sm" type="button" onclick="exportEasyXLSX('attendance')">📊 Excel asistencia</button>
-            <button class="btn btn-success btn-sm" type="button" onclick="exportEasyXLSX('tardiness')">⏰ Excel tardanzas</button>
+            <button class="btn btn-primary" type="button" onclick="openExportModal(lastEasyReportType === 'person' ? 'att_person' : null)">⬇ Exportar</button>
           </div>
         </div>
         <div class="easy-tabs">
@@ -852,11 +1071,7 @@
       <div class="card attendance-advanced-only" id="tardiness-card" style="display:none">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px">
           <h3 style="margin:0">Tardanzas por empleado</h3>
-          <div class="btn-row" style="margin:0">
-            <button class="btn btn-success btn-sm" onclick="exportTardinessXLSX()">📊 Excel</button>
-            <button class="btn btn-outline btn-sm" onclick="exportTardinessCSV('person')">📄 CSV empleados</button>
-            <button class="btn btn-outline btn-sm" onclick="exportTardinessCSV('detail')">📄 CSV detalle</button>
-          </div>
+          <button class="btn btn-success btn-sm" type="button" onclick="openExportModal('tard_xlsx')">⬇ Exportar tardanzas</button>
         </div>
         <div class="stats" style="margin-bottom:16px">
           <div class="stat-card warn"><div class="label">Empleados con tardanza</div><div class="value" id="tard-late-persons">0</div></div>
@@ -1385,64 +1600,84 @@
 
     <!-- INTERNET -->
     <section class="page" id="page-internet">
-      <div class="page-header"><h2>Conexión Remota</h2><p>Integra relojes de otras sedes vía internet (protocolo ADMS)</p></div>
-      <div class="alert alert-warn">
-        <strong>Recomendado para acceso remoto.</strong> El reloj se conecta a tu servidor y envía los registros automáticamente. No necesitas exponer el puerto 4370 a internet.
+      <div class="page-header page-header-row">
+        <div><h2>Conexión remota</h2><p>Relojes de otras sedes que envían sus marcaciones por internet (ADMS). No hace falta abrir el puerto 4370.</p></div>
+        <span class="pill muted" id="adms-online-pill">—</span>
       </div>
-      <div class="alert alert-warn" id="public-url-warning" style="display:none">
-        <strong>⚠️ Para relojes en OTRA SEDE</strong> necesitas una URL pública de internet (no sirve 127.0.0.1 ni IP local). Usa ngrok, un servidor en la nube, o reenvío de puerto en tu router.
-      </div>
-      <div class="grid-2">
+      <div class="remote-grid">
         <div class="card">
-          <h3>URL pública para reloj remoto (ADMS)</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Pega aquí tu URL de internet y cópiala al reloj de la otra sede:</p>
-          <div class="form-group">
-            <label>URL del servidor (otra sede)</label>
-            <input id="public-adms-url" placeholder="https://tu-dominio.ngrok-free.app/iclock/">
+          <h3>Dirección del servidor para los relojes</h3>
+          <div class="url-label"><span>Internet · relojes de otra sede</span><span class="pill" id="public-url-state">—</span></div>
+          <div class="url-field">
+            <input id="public-adms-url" placeholder="https://tu-dominio.ngrok-free.app/iclock/" spellcheck="false" oninput="updatePublicUrlState()">
+            <button class="btn btn-primary btn-sm" type="button" onclick="copyPublicUrl()">Copiar</button>
           </div>
-          <div class="btn-row">
-            <button class="btn btn-primary btn-sm" onclick="copyPublicUrl()">📋 Copiar URL pública</button>
-            <button class="btn btn-outline btn-sm" onclick="useLanUrl()">Usar IP local (misma red)</button>
+          <p class="hint-line" style="margin-top:6px">Se guarda en esta PC y se completa con <code>/iclock/</code> al copiar.</p>
+          <div class="url-label"><span>Red local · relojes de esta misma sede</span><span class="pill ok">Automática</span></div>
+          <div class="url-field">
+            <code id="lan-url">—</code>
+            <button class="btn btn-outline btn-sm" type="button" onclick="copyLanUrl()">Copiar</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="useLanUrl()" title="Usar la IP local como dirección">Usar</button>
           </div>
-          <p style="font-size:12px;color:var(--muted);margin-top:12px">Solo red local: <span id="lan-url" style="color:var(--accent2)">—</span></p>
+          <dl class="kv">
+            <dt>Protocolo</dt><dd>ADMS / PUSH sobre HTTP</dd>
+            <dt>Ruta</dt><dd>/iclock/</dd>
+            <dt>Puerto de SATEC</dt><dd id="adms-port">—</dd>
+          </dl>
+          <div class="alert alert-warn" id="public-url-warning" style="display:none;margin:14px 0 0">
+            Para relojes de <strong>otra sede</strong> la dirección debe ser pública (no sirve 127.0.0.1 ni una IP 192.168.x.x). Usa ngrok, un servidor en la nube o reenvío de puertos.
+          </div>
         </div>
         <div class="card">
-          <h3>Relojes remotos conectados (ADMS)</h3>
-          <div id="adms-devices-list" class="empty">Ningún dispositivo remoto conectado aún</div>
+          <div class="card-head"><h3>Relojes remotos</h3><span class="meta" id="adms-count">—</span></div>
+          <div id="adms-devices-list" class="remote-list"><div class="empty">Ningún reloj remoto conectado aún</div></div>
+          <p class="hint-line" style="margin-top:10px">Un reloj aparece aquí en cuanto se conecta. "En línea" = contacto en los últimos 5 minutos.</p>
         </div>
       </div>
-      <div class="card">
-        <h3>🏢 Conectar reloj de OTRA SEDE (solo internet)</h3>
-        <ol class="steps">
-          <li><strong>Expón tu servidor a internet.</strong> Opción rápida: instala <a href="https://ngrok.com" target="_blank" style="color:var(--accent)">ngrok</a> y ejecuta: <code style="color:var(--accent2)">ngrok http 8000</code>. Copia la URL https que te da (ej: https://abc123.ngrok-free.app)</li>
-          <li><strong>Arma la URL ADMS:</strong> agrega <code>/iclock/</code> al final → <code>https://abc123.ngrok-free.app/iclock/</code></li>
-          <li>En el reloj de la <strong>otra sede</strong>: Menú → Comunicación → <strong>Servidor en la nube / ADMS</strong></li>
-          <li>Activa <strong>ADMS</strong>, modo <strong>HTTP</strong> (o HTTPS si usas ngrok)</li>
-          <li>En <strong>Dirección del servidor</strong> pega la URL con /iclock/</li>
-          <li>Guarda y reinicia. En unos minutos aparecerá aquí con su número de serie</li>
-          <li>Los registros llegan solos a <strong>Asistencia</strong> — no necesitas sincronizar manualmente</li>
-        </ol>
-      </div>
-      <div class="card">
-        <h3>Configuración paso a paso en el reloj biométrico</h3>
-        <ol class="steps">
-          <li>En el reloj, ve a <strong>Menú → Comunicación → Servidor en la nube (ADMS)</strong></li>
-          <li>Activa <strong>ADMS</strong> y selecciona modo <strong>HTTP</strong></li>
-          <li>En <strong>Dirección del servidor</strong>, pega la URL de arriba (sin /iclock/ al final si el menú ya lo agrega)</li>
-          <li>Guarda y reinicia el reloj. Debe aparecer como conectado en este panel</li>
-          <li>Los registros de asistencia llegarán automáticamente a la sección <strong>Asistencia</strong></li>
-        </ol>
-      </div>
-      <div class="card">
-        <h3>Alternativa: Conexión directa por IP (Red local / VPN)</h3>
-        <ol class="steps">
-          <li>Conecta el reloj a la misma red que esta PC</li>
-          <li>En el reloj: <strong>Menú → Comunicación → Ethernet/WiFi</strong> y anota la IP (ej: 192.168.1.201)</li>
-          <li>Puerto por defecto: <strong>4370</strong></li>
-          <li>Para acceso desde internet: usa VPN o reenvío de puerto 4370 en tu router</li>
-          <li>En <strong>Dispositivos</strong>, agrega la IP y presiona <strong>Sincronizar</strong></li>
-        </ol>
-      </div>
+
+      <div class="home-section-title" style="margin-top:18px">Guías</div>
+      <details class="guide">
+        <summary><span class="g-ico">🏢</span><div><b>Conectar un reloj de otra sede</b><small>Publicar SATEC en internet y obtener la dirección</small></div></summary>
+        <div class="guide-body"><ol class="steps">
+          <li><strong>Expón tu servidor a internet.</strong> Opción rápida: instala <a href="https://ngrok.com" target="_blank" rel="noopener" style="color:var(--accent)">ngrok</a> y ejecuta <code>ngrok http 8000</code>. Copia la URL https que te da (ej: https://abc123.ngrok-free.app).</li>
+          <li><strong>Arma la URL ADMS:</strong> agrega <code>/iclock/</code> al final → <code>https://abc123.ngrok-free.app/iclock/</code>, pégala arriba en <em>Internet</em> y pulsa <strong>Copiar</strong>.</li>
+          <li>En el reloj de la otra sede: <strong>Menú → Comunicación → Servidor en la nube / ADMS</strong>.</li>
+          <li>Activa <strong>ADMS</strong>, modo <strong>HTTP</strong> (o HTTPS si usas ngrok).</li>
+          <li>En <strong>Dirección del servidor</strong> pega la URL con <code>/iclock/</code>.</li>
+          <li>Guarda y reinicia. En unos minutos aparecerá en <em>Relojes remotos</em> con su número de serie.</li>
+          <li>Los registros llegan solos a <strong>Asistencia</strong>: no hace falta sincronizar manualmente.</li>
+        </ol></div>
+      </details>
+      <details class="guide">
+        <summary><span class="g-ico">⚙️</span><div><b>Configuración en el menú del reloj</b><small>Dónde va cada dato en el equipo ZKTeco</small></div></summary>
+        <div class="guide-body"><ol class="steps">
+          <li>En el reloj, ve a <strong>Menú → Comunicación → Servidor en la nube (ADMS)</strong>.</li>
+          <li>Activa <strong>ADMS</strong> y selecciona modo <strong>HTTP</strong>.</li>
+          <li>En <strong>Dirección del servidor</strong> pega la URL de arriba (sin <code>/iclock/</code> al final si el menú ya lo agrega).</li>
+          <li>Guarda y reinicia el reloj. Debe aparecer como conectado en este panel.</li>
+          <li>Después asígnale <strong>sede</strong> y un <strong>alias</strong> en la lista de relojes remotos.</li>
+        </ol></div>
+      </details>
+      <details class="guide">
+        <summary><span class="g-ico">🔌</span><div><b>Alternativa: conexión directa por IP</b><small>Red local o VPN, sin ADMS</small></div></summary>
+        <div class="guide-body"><ol class="steps">
+          <li>Conecta el reloj a la misma red que esta PC.</li>
+          <li>En el reloj: <strong>Menú → Comunicación → Ethernet/WiFi</strong> y anota la IP (ej: 192.168.1.201).</li>
+          <li>Puerto por defecto: <strong>4370</strong>.</li>
+          <li>Para acceso desde internet usa una VPN o reenvío del puerto 4370 en tu router.</li>
+          <li>En <strong>Relojes</strong>, agrega la IP y pulsa <strong>Sincronizar</strong>.</li>
+        </ol></div>
+      </details>
+      <details class="guide">
+        <summary><span class="g-ico">🩺</span><div><b>El reloj no aparece</b><small>Revisiones rápidas antes de llamar a soporte</small></div></summary>
+        <div class="guide-body"><ol class="steps">
+          <li>La dirección del reloj debe terminar en <code>/iclock/</code> (o no llevarlo, si el menú del reloj ya lo agrega).</li>
+          <li>SATEC debe estar <strong>abierto</strong> en esta PC: si se cierra, los relojes no tienen a dónde enviar.</li>
+          <li>El firewall de Windows debe permitir conexiones entrantes al puerto <span class="adms-port-inline">8000</span>.</li>
+          <li>Con ngrok gratuito la URL <strong>cambia cada vez</strong> que lo reinicias: actualízala aquí y en el reloj.</li>
+          <li>Revisa que la fecha y hora del reloj sean correctas; si no, las marcaciones llegan con otro día.</li>
+        </ol></div>
+      </details>
     </section>
 
     <section class="page" id="page-system">
@@ -1604,6 +1839,47 @@
     <div class="modal-actions">
       <button class="btn btn-outline btn-sm" type="button" onclick="closePunchRemedyModal()">Cancelar</button>
       <button class="btn btn-primary btn-sm" type="button" onclick="savePunchRemedy()">Registrar subsanación</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="export-modal" onclick="if(event.target===this)closeExportModal()">
+  <div class="modal-card export-card" role="dialog" aria-labelledby="export-title">
+    <div class="export-head">
+      <h3 id="export-title">Exportar reporte</h3>
+      <div class="export-scope" id="export-scope"></div>
+    </div>
+    <div class="export-body">
+      <div class="export-group-title">Asistencia</div>
+      <div class="export-options">
+        <label class="export-opt"><input type="radio" name="export-kind" value="att_person" checked><span class="fmt xlsx">XLSX</span><div><b>Por persona</b><small>Una hoja por empleado con sus marcaciones del período</small></div></label>
+        <label class="export-opt"><input type="radio" name="export-kind" value="att_sede"><span class="fmt xlsx">XLSX</span><div><b>Por sede</b><small>Agrupado por sede, útil para jefes de cada local</small></div></label>
+        <label class="export-opt"><input type="radio" name="export-kind" value="att_flat"><span class="fmt xlsx">XLSX</span><div><b>Lista de marcaciones</b><small>Todas las marcaciones en una sola tabla, para filtrar</small></div></label>
+        <label class="export-opt"><input type="radio" name="export-kind" value="att_csv"><span class="fmt csv">CSV</span><div><b>Marcaciones en CSV</b><small>Para otros sistemas o planillas</small></div></label>
+      </div>
+      <div class="export-group-title">Tardanzas</div>
+      <div class="export-options">
+        <label class="export-opt"><input type="radio" name="export-kind" value="tard_xlsx"><span class="fmt xlsx">XLSX</span><div><b>Tardanzas por empleado</b><small>Resumen y detalle diario con tolerancia aplicada</small></div></label>
+        <label class="export-opt"><input type="radio" name="export-kind" value="tard_month"><span class="fmt xlsx">XLSX</span><div><b>Tardanzas del mes</b><small>Consolidado mensual para RRHH</small></div></label>
+        <label class="export-opt"><input type="radio" name="export-kind" value="tard_csv_person"><span class="fmt csv">CSV</span><div><b>Resumen por empleado</b><small>Una fila por persona</small></div></label>
+        <label class="export-opt"><input type="radio" name="export-kind" value="tard_csv_detail"><span class="fmt csv">CSV</span><div><b>Detalle diario</b><small>Una fila por día y persona</small></div></label>
+      </div>
+      <div class="form-group" style="margin-bottom:6px">
+        <label for="export-filename">Nombre del archivo</label>
+        <div class="export-file"><input id="export-filename" autocomplete="off"><span class="ext" id="export-ext">.xlsx</span></div>
+      </div>
+      <label class="chk-label desktop-only" id="export-open-wrap"><input type="checkbox" id="export-open-after" checked> Abrir el archivo al terminar</label>
+      <div class="export-recent" id="export-recent" hidden>
+        <div class="export-group-title">Exportados recientemente</div>
+        <div id="export-recent-list"></div>
+      </div>
+    </div>
+    <div class="export-foot">
+      <span class="hint-line" id="export-hint">Se usan los filtros actuales del reporte.</span>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-outline" type="button" onclick="closeExportModal()">Cancelar</button>
+        <button class="btn btn-primary" type="button" id="export-go" onclick="runExport()">⬇ Exportar</button>
+      </div>
     </div>
   </div>
 </div>
@@ -2068,6 +2344,35 @@ async function checkAuth() {
   }
 }
 
+function toggleNavCollapsed(force) {
+  const on = typeof force === 'boolean' ? force : !document.body.classList.contains('nav-collapsed');
+  document.body.classList.toggle('nav-collapsed', on);
+  localStorage.setItem('satec-nav-collapsed', on ? '1' : '0');
+  const btn = document.getElementById('nav-collapse');
+  if (btn) { const t = on ? 'Expandir menú' : 'Contraer menú'; btn.title = t; btn.setAttribute('aria-label', t); }
+}
+if (localStorage.getItem('satec-nav-collapsed') === '1') toggleNavCollapsed(true);
+
+function setNavBadge(id, count) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.hidden = !count;
+  el.textContent = count > 99 ? '99+' : String(count || '');
+}
+
+async function refreshNavBadges() {
+  try {
+    const [devs, adms] = await Promise.all([
+      canAccess('devices') ? api('/api/devices') : Promise.resolve([]),
+      canAccess('internet') ? api('/api/adms/devices') : Promise.resolve([]),
+    ]);
+    const failing = (devs || []).filter(d => !isExcelDevice(d) && (d.last_sync_ok === 0 || d.last_sync_ok === '0')).length;
+    const online = (adms || []).filter(d => d.last_seen && (Date.now() - new Date(d.last_seen)) < 5 * 60000).length;
+    setNavBadge('nav-badge-devices', failing);
+    setNavBadge('nav-badge-adms', online);
+  } catch (e) { /* los contadores son informativos */ }
+}
+
 function showPage(name) {
   if (!canAccess(pageModule(name))) {
     toast('No tienes permiso para este módulo', 'error');
@@ -2101,6 +2406,7 @@ function showPage(name) {
   if (name === 'offline') { loadSedeFilters(); loadOfflineDownloads(); }
   if (name === 'devices') { loadSedeFilters(); loadDevices(); }
   if (name === 'sedes') loadSedes();
+  if (name !== 'sedes') cancelPlacing();
   if (name === 'internet') { loadServerInfo(); loadAdmsDevices(); }
   if (name === 'schedules') loadSchedulesPage();
   if (name === 'dashboard') loadDashboard();
@@ -2596,11 +2902,190 @@ function exportKindFromUrl(url) {
   return null;
 }
 
-async function downloadAuthenticated(url, fallbackName = 'descarga.xlsx') {
+const EXPORT_KINDS = {
+  att_person: { ext: 'xlsx', base: 'asistencia_por_persona', label: 'Asistencia por persona' },
+  att_sede: { ext: 'xlsx', base: 'asistencia_por_sede', label: 'Asistencia por sede' },
+  att_flat: { ext: 'xlsx', base: 'marcaciones', label: 'Lista de marcaciones' },
+  att_csv: { ext: 'csv', base: 'marcaciones', label: 'Marcaciones (CSV)' },
+  tard_xlsx: { ext: 'xlsx', base: 'tardanzas_por_empleado', label: 'Tardanzas por empleado' },
+  tard_month: { ext: 'xlsx', base: 'tardanzas_mensual', label: 'Tardanzas del mes' },
+  tard_csv_person: { ext: 'csv', base: 'tardanzas_resumen', label: 'Tardanzas resumen (CSV)' },
+  tard_csv_detail: { ext: 'csv', base: 'tardanzas_detalle', label: 'Tardanzas detalle (CSV)' },
+};
+
+function slugPart(text) {
+  return String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase().slice(0, 40);
+}
+
+function exportContext() {
+  const easy = attendanceMode !== 'advanced';
+  const opts = easy ? (lastEasyFilterOpts || {}) : {};
+  const params = new URLSearchParams(getFilterQuery(opts));
+  const sedeSel = document.getElementById('filter-sede');
+  const devSel = document.getElementById('filter-device');
+  const from = params.get('date_from') || '';
+  const to = params.get('date_to') || '';
+  return {
+    params,
+    from, to,
+    sedeLabel: sedeSel?.value ? sedeSel.selectedOptions[0]?.text : 'Todas las sedes',
+    deviceLabel: !easy && devSel?.value ? devSel.selectedOptions[0]?.text : '',
+    userId: params.get('user_id') || '',
+    source: params.get('source_mode') === 'excel' ? 'Excel' : (easy ? 'Reloj' : ''),
+  };
+}
+
+function suggestExportName(kind) {
+  const ctx = exportContext();
+  const k = EXPORT_KINDS[kind];
+  const parts = [k.base];
+  if (ctx.sedeLabel && ctx.sedeLabel !== 'Todas las sedes') parts.push(slugPart(ctx.sedeLabel));
+  if (ctx.userId) parts.push('id-' + slugPart(ctx.userId));
+  if (kind === 'tard_month') parts.push((ctx.to || ctx.from).slice(0, 7));
+  else if (ctx.from && ctx.to && ctx.from.slice(0, 7) === ctx.to.slice(0, 7) && ctx.from.endsWith('-01')) parts.push(ctx.from.slice(0, 7));
+  else if (ctx.from || ctx.to) parts.push(`${ctx.from || 'inicio'}_al_${ctx.to || 'hoy'}`);
+  return parts.filter(Boolean).join('_');
+}
+
+function openExportModal(preset) {
+  const ctx = exportContext();
+  const chip = (k, v) => v ? `<span>${k}: <b>${escapeHtml(v)}</b></span>` : '';
+  document.getElementById('export-scope').innerHTML =
+    chip('Período', ctx.from || ctx.to ? `${ctx.from || '…'} → ${ctx.to || '…'}` : 'Todo') +
+    chip('Sede', ctx.sedeLabel) + chip('Reloj', ctx.deviceLabel) +
+    chip('Empleado', ctx.userId) + chip('Fuente', ctx.source);
+  const desktop = !!(window.pywebview && window.pywebview.api) || serverInfo.is_desktop;
+  document.getElementById('export-open-wrap').style.display = desktop ? '' : 'none';
+  const pick = document.querySelector(`input[name="export-kind"][value="${preset || localStorage.getItem('satec-export-kind') || 'att_person'}"]`)
+    || document.querySelector('input[name="export-kind"]');
+  pick.checked = true;
+  onExportKindChange();
+  renderRecentExports();
+  document.getElementById('export-modal').classList.add('open');
+}
+
+function closeExportModal() {
+  document.getElementById('export-modal').classList.remove('open');
+}
+
+function onExportKindChange() {
+  const kind = document.querySelector('input[name="export-kind"]:checked')?.value || 'att_person';
+  document.getElementById('export-ext').textContent = '.' + EXPORT_KINDS[kind].ext;
+  document.getElementById('export-filename').value = suggestExportName(kind);
+  document.getElementById('export-hint').textContent = kind === 'tard_month'
+    ? 'Se exporta el mes de la fecha final del filtro.'
+    : 'Se usan los filtros actuales del reporte.';
+}
+document.addEventListener('change', e => { if (e.target.name === 'export-kind') onExportKindChange(); });
+
+function exportRequest(kind) {
+  const ctx = exportContext();
+  const p = new URLSearchParams(ctx.params);
+  switch (kind) {
+    case 'att_person': p.set('format', 'person'); return '/api/attendance/export/xlsx?' + p;
+    case 'att_sede': p.set('format', 'sede'); return '/api/attendance/export/xlsx?' + p;
+    case 'att_flat': p.set('format', 'flat'); return '/api/attendance/export/xlsx?' + p;
+    case 'att_csv': return '/api/attendance/export/csv?' + p;
+    case 'tard_xlsx': return '/api/reports/tardiness/export/xlsx?' + p;
+    case 'tard_csv_person': p.set('format', 'person'); return '/api/reports/tardiness/export/csv?' + p;
+    case 'tard_csv_detail': p.set('format', 'detail'); return '/api/reports/tardiness/export/csv?' + p;
+    case 'tard_month': {
+      const ref = ctx.to || ctx.from || new Date().toISOString().slice(0, 10);
+      const m = new URLSearchParams();
+      m.set('year', ref.slice(0, 4)); m.set('month', String(+ref.slice(5, 7)));
+      ['sede_id', 'device_id', 'user_id'].forEach(k => { if (p.get(k)) m.set(k, p.get(k)); });
+      return '/api/reports/tardiness/monthly/export/xlsx?' + m;
+    }
+  }
+  throw new Error('Tipo de exportación no válido');
+}
+
+async function runExport() {
+  const kind = document.querySelector('input[name="export-kind"]:checked')?.value;
+  if (!kind) return;
+  const k = EXPORT_KINDS[kind];
+  const base = (document.getElementById('export-filename').value.trim() || k.base).replace(/[\\/:*?"<>|]+/g, '-');
+  const filename = base.toLowerCase().endsWith('.' + k.ext) ? base : `${base}.${k.ext}`;
+  const btn = document.getElementById('export-go');
+  btn.disabled = true;
+  btn.textContent = 'Exportando…';
+  localStorage.setItem('satec-export-kind', kind);
+  try {
+    const result = await downloadAuthenticated(exportRequest(kind), filename, { quiet: true });
+    if (!result) return; // cancelado en el diálogo de guardar
+    rememberExport({ name: result.filename || filename, path: result.path || '', label: k.label });
+    closeExportModal();
+    if (result.path) {
+      if (document.getElementById('export-open-after')?.checked) openExportedFile(result.path, false);
+      toastActions(`Guardado: ${result.filename || filename}`, [
+        { label: 'Abrir', onClick: () => openExportedFile(result.path, false) },
+        { label: 'Ver carpeta', onClick: () => openExportedFile(result.path, true) },
+      ]);
+    } else {
+      toast(`Descarga lista: ${filename}`);
+    }
+  } catch (e) {
+    toast(e.message, 'error', 6000);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⬇ Exportar';
+  }
+}
+
+function rememberExport(item) {
+  const list = JSON.parse(localStorage.getItem('satec-recent-exports') || '[]');
+  list.unshift({ ...item, at: new Date().toISOString() });
+  localStorage.setItem('satec-recent-exports', JSON.stringify(list.slice(0, 5)));
+}
+
+function renderRecentExports() {
+  const list = JSON.parse(localStorage.getItem('satec-recent-exports') || '[]').filter(i => i.path);
+  const wrap = document.getElementById('export-recent');
+  wrap.hidden = !list.length;
+  document.getElementById('export-recent-list').innerHTML = list.map((it, i) => `
+    <div class="export-recent-item">
+      <span class="nm" title="${escapeHtml(it.path)}">${escapeHtml(it.name)}</span>
+      <span class="when">${escapeHtml(timeAgo(it.at))}</span>
+      <button class="btn btn-outline btn-sm" type="button" onclick="openRecentExport(${i}, false)">Abrir</button>
+      <button class="btn btn-outline btn-sm" type="button" onclick="openRecentExport(${i}, true)">Carpeta</button>
+    </div>`).join('');
+}
+
+function openRecentExport(i, folder) {
+  const list = JSON.parse(localStorage.getItem('satec-recent-exports') || '[]').filter(it => it.path);
+  if (list[i]) openExportedFile(list[i].path, folder);
+}
+
+async function openExportedFile(path, folder) {
+  try {
+    await api('/api/export/open', { method: 'POST', body: JSON.stringify({ path, folder: !!folder }) });
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function toastActions(msg, actions, ms = 9000) {
+  toast(msg, 'success', ms);
+  const stack = document.getElementById('toast-stack');
+  const t = stack?.lastElementChild;
+  if (!t) return;
+  t.onclick = null;
+  const box = document.createElement('span');
+  box.className = 'toast-actions';
+  actions.forEach(a => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = a.label;
+    b.onclick = ev => { ev.stopPropagation(); a.onClick(); t.remove(); };
+    box.appendChild(b);
+  });
+  t.appendChild(box);
+}
+
+async function downloadAuthenticated(url, fallbackName = 'descarga.xlsx', opts = {}) {
   const kind = exportKindFromUrl(url);
   if (!kind) throw new Error('No se pudo exportar este archivo');
   const parsed = new URL(url, window.location.origin);
-  const payload = { kind };
+  const payload = { kind, filename: fallbackName };
   parsed.searchParams.forEach((value, key) => {
     if (value !== '') payload[key] = value;
   });
@@ -2614,7 +3099,7 @@ async function downloadAuthenticated(url, fallbackName = 'descarga.xlsx') {
   let dest = null;
   if (window.pywebview && window.pywebview.api && window.pywebview.api.save_file) {
     dest = await window.pywebview.api.save_file(fallbackName);
-    if (!dest) return;
+    if (!dest) return null;
     payload.path = dest;
   }
 
@@ -2635,8 +3120,8 @@ async function downloadAuthenticated(url, fallbackName = 'descarga.xlsx') {
   const ct = res.headers.get('content-type') || '';
   if (ct.includes('json')) {
     const data = await res.json();
-    toast('Archivo guardado en: ' + (data.path || dest || 'REPORTES'));
-    return;
+    if (!opts.quiet) toast('Archivo guardado en: ' + (data.path || dest || 'REPORTES'));
+    return { path: data.path || dest || '', filename: data.filename || fallbackName };
   }
   const blob = await res.blob();
   const href = URL.createObjectURL(blob);
@@ -2647,7 +3132,8 @@ async function downloadAuthenticated(url, fallbackName = 'descarga.xlsx') {
   a.click();
   a.remove();
   URL.revokeObjectURL(href);
-  toast('Descarga lista: ' + fallbackName);
+  if (!opts.quiet) toast('Descarga lista: ' + fallbackName);
+  return { path: '', filename: fallbackName };
 }
 
 function updateClock() {
@@ -3615,6 +4101,11 @@ async function loadServerInfo() {
     document.getElementById('public-url-warning').style.display = serverInfo.needs_public_url ? 'block' : 'none';
     const saved = localStorage.getItem('publicAdmsUrl');
     document.getElementById('public-adms-url').value = saved || '';
+    updatePublicUrlState();
+    const port = (String(serverInfo.lan_adms_url || '').match(/:(\d+)\//) || [])[1] || '8000';
+    const portEl = document.getElementById('adms-port');
+    if (portEl) portEl.textContent = port;
+    document.querySelectorAll('.adms-port-inline').forEach(n => { n.textContent = port; });
     updateConnectionHints();
   } catch (e) {
     document.getElementById('lan-url').textContent = 'http://TU-IP:8000/iclock/';
@@ -3622,11 +4113,11 @@ async function loadServerInfo() {
 }
 
 function copyPublicUrl() {
-  const url = document.getElementById('public-adms-url').value.trim();
-  if (!url) return toast('Ingresa la URL pública primero', 'error');
-  const finalUrl = url.endsWith('/iclock/') ? url : (url.endsWith('/') ? url + 'iclock/' : url + '/iclock/');
+  const finalUrl = normalizeAdmsUrl(document.getElementById('public-adms-url').value);
+  if (!finalUrl) return toast('Ingresa la URL pública primero', 'error');
   localStorage.setItem('publicAdmsUrl', finalUrl);
   document.getElementById('public-adms-url').value = finalUrl;
+  updatePublicUrlState();
   navigator.clipboard.writeText(finalUrl);
   toast('URL pública copiada: ' + finalUrl);
 }
@@ -3634,6 +4125,7 @@ function copyPublicUrl() {
 function useLanUrl() {
   if (serverInfo.lan_adms_url) {
     document.getElementById('public-adms-url').value = serverInfo.lan_adms_url;
+    updatePublicUrlState();
     toast('URL de red local cargada (solo misma sede)');
   }
 }
@@ -3652,19 +4144,19 @@ async function testConnection() {
   try {
     const r = await api('/api/devices/test', { method: 'POST', body: JSON.stringify({ ip, port, password }) });
     if (r.ok) {
-      el.innerHTML = '<div class="alert alert-success" style="margin-top:12px">✅ Conexión exitosa</div>';
-      const info = r.info;
+      el.innerHTML = '<div class="alert alert-success" style="margin-top:12px">✅ Conexión exitosa. Revisa los datos y pulsa <strong>Guardar reloj</strong>.</div>';
+      const info = r.info || {};
+      const item = (k, v) => `<div><span>${k}</span><b>${escapeHtml(v ?? '—')}</b></div>`;
       document.getElementById('device-info-panel').innerHTML = `
-        <div style="font-size:13px;line-height:2">
-          <div><strong>Modelo:</strong> ${info.device_name || 'UFace 800'}</div>
-          <div><strong>Firmware:</strong> ${info.firmware}</div>
-          <div><strong>Serial:</strong> ${info.serial}</div>
-          <div><strong>Plataforma:</strong> ${info.platform}</div>
-          <div><strong>Rostro:</strong> ${info.face_version}</div>
-          <div><strong>MAC:</strong> ${info.mac}</div>
-          <div><strong>Hora reloj:</strong> ${info.time}</div>
-          <div><strong>Usuarios:</strong> ${info.users_count ?? '—'} / ${info.users_capacity ?? '—'}</div>
-          <div><strong>Registros:</strong> ${info.records_count ?? '—'}</div>
+        <div class="info-grid">
+          ${item('Modelo', info.device_name || 'UFace 800')}
+          ${item('Serie', info.serial)}
+          ${item('Firmware', info.firmware)}
+          ${item('Hora del reloj', info.time)}
+          ${item('Empleados', `${info.users_count ?? '—'} / ${info.users_capacity ?? '—'}`)}
+          ${item('Registros', info.records_count)}
+          ${item('Plataforma', info.platform)}
+          ${item('MAC', info.mac)}
         </div>`;
     } else {
       el.innerHTML = `<div class="alert alert-error" style="margin-top:12px">❌ ${r.error}</div>`;
@@ -3674,31 +4166,262 @@ async function testConnection() {
   }
 }
 
+const SEDE_COLORS = ['#088830', '#0840a8', '#0284c7', '#b45309', '#7c3aed', '#be123c', '#0f766e', '#4d7c0f', '#c2410c', '#1d4ed8'];
+let sedesMap = null;
+let sedesMapLayer = null;
+let sedesData = { sedes: [], clocks: [] };
+let placingClock = null;
+let leafletPromise = null;
+let pendingLocate = null;
+
+function sedeColor(sedeId) {
+  const idx = sedesData.sedes.findIndex(s => String(s.id) === String(sedeId));
+  return idx < 0 ? '#64748b' : SEDE_COLORS[idx % SEDE_COLORS.length];
+}
+
+function loadLeaflet() {
+  if (window.L) return Promise.resolve(window.L);
+  if (leafletPromise) return leafletPromise;
+  leafletPromise = new Promise((resolve, reject) => {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    css.crossOrigin = '';
+    document.head.appendChild(css);
+    const js = document.createElement('script');
+    js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    js.crossOrigin = '';
+    js.onload = () => resolve(window.L);
+    js.onerror = () => { leafletPromise = null; reject(new Error('Sin conexión a internet para cargar el mapa')); };
+    document.head.appendChild(js);
+  });
+  return leafletPromise;
+}
+
+function clockKey(c) { return `${c.kind}:${c.id}`; }
+
 async function loadSedes() {
   const el = document.getElementById('sedes-list');
   try {
-    const [sedes, schedules] = await Promise.all([api('/api/sedes'), api('/api/schedules')]);
+    const [sedes, schedules, devices, adms] = await Promise.all([
+      api('/api/sedes'), api('/api/schedules'), api('/api/devices'), api('/api/adms/devices').catch(() => []),
+    ]);
     const bySede = Object.fromEntries((schedules || []).map(s => [s.sede_id, s]));
-    if (!sedes.length) { el.innerHTML = '<div class="empty">No hay sedes. Crea una arriba.</div>'; return; }
-    el.innerHTML = sedes.map(s => {
-      const sch = bySede[s.id];
-      const horario = sch ? `Horario ${sch.entry_time}–${sch.exit_time}` : 'Sin horario configurado';
-      const safe = (s.name || '').replace(/'/g, "\\'");
-      return `
-      <div class="device-card">
-        <div class="info">
-          <h4>${s.name}</h4>
-          <p>${s.devices_count} reloj(es) local · ${s.adms_count} remoto(s)</p>
-          <p style="font-size:12px;color:var(--muted);margin-top:4px">${horario}</p>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-outline btn-sm" onclick="editSchedule(${s.id})">⏰ Horario</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteSede(${s.id},'${safe}')">🗑</button>
-        </div>
-      </div>`;
-    }).join('');
-  } catch (e) { el.innerHTML = `<div class="empty">${e.message}</div>`; }
+    const clocks = [
+      ...devices.filter(d => !isExcelDevice(d)).map(d => ({
+        kind: 'device', id: d.id, name: d.name, sede_id: d.sede_id, lat: d.lat, lng: d.lng,
+        detail: `${d.ip}:${d.port}`, serial: d.serial,
+      })),
+      ...(adms || []).map(d => ({
+        kind: 'adms', id: d.serial, name: d.alias || d.serial, sede_id: d.sede_id, lat: d.lat, lng: d.lng,
+        detail: 'Remoto (ADMS)', serial: d.serial,
+      })),
+    ];
+    sedesData = { sedes, clocks };
+    if (!sedes.length) {
+      el.innerHTML = '<div class="empty-state"><h4>Sin sedes</h4><p>Crea la primera sede arriba.</p></div>';
+    } else {
+      const noSede = clocks.filter(c => !c.sede_id || !sedes.some(s => String(s.id) === String(c.sede_id)));
+      const groups = sedes.map(s => ({ sede: s, clocks: clocks.filter(c => String(c.sede_id) === String(s.id)) }));
+      if (noSede.length) groups.push({ sede: { id: null, name: 'Sin sede asignada' }, clocks: noSede });
+      el.innerHTML = groups.map(({ sede: s, clocks: cl }) => {
+        const sch = s.id ? bySede[s.id] : null;
+        const horario = s.id ? (sch ? `${sch.entry_time}–${sch.exit_time}` : 'Sin horario') : '';
+        const placed = cl.filter(c => c.lat != null).length;
+        const nameJson = escapeHtml(JSON.stringify(s.name || ''));
+        const items = cl.length ? cl.map(c => `
+          <div class="sede-clock" data-key="${escapeHtml(clockKey(c))}" onclick='locateDeviceOnMap(${JSON.stringify(c.kind)}, ${escapeHtml(JSON.stringify(c.id))})' title="${c.lat != null ? 'Ver en el mapa' : 'Ubicar en el mapa'}">
+            <span class="nm">${escapeHtml(c.name)}</span>
+            <span class="kind">${c.kind === 'adms' ? 'Remoto' : 'Local'}</span>
+            <span class="loc ${c.lat != null ? 'on' : 'off'}">${c.lat != null ? '📍 Ubicado' : 'Ubicar'}</span>
+          </div>`).join('') : '<div class="sede-empty">Sin relojes en esta sede</div>';
+        return `
+        <div class="sede-block">
+          <div class="sede-head">
+            <span class="sede-dot" style="background:${sedeColor(s.id)};color:${sedeColor(s.id)}"></span>
+            <div class="meta">
+              <h4>${escapeHtml(s.name)}</h4>
+              <p>${cl.length} reloj(es) · ${placed} en el mapa${horario ? ' · ⏰ ' + escapeHtml(horario) : ''}</p>
+            </div>
+            ${s.id ? `<button class="icon-btn" type="button" title="Horario de la sede" onclick="editSchedule(${s.id})">⏰</button>
+            <button class="icon-btn danger" type="button" title="Eliminar sede" onclick='deleteSede(${s.id}, ${nameJson})'>🗑</button>` : ''}
+          </div>
+          <div class="sede-clocks">${items}</div>
+        </div>`;
+      }).join('');
+    }
+    await initSedesMap();
+  } catch (e) { el.innerHTML = `<div class="empty">${escapeHtml(e.message)}</div>`; }
 }
+
+async function initSedesMap() {
+  const box = document.getElementById('sedes-map');
+  if (!box) return;
+  let L;
+  try {
+    L = await loadLeaflet();
+  } catch (e) {
+    box.innerHTML = `<div class="map-fallback"><strong>No se pudo cargar el mapa</strong><span>${escapeHtml(e.message)}.</span><span>Puedes ubicar un reloj escribiendo sus coordenadas al pulsar <b>Ubicar</b>.</span></div>`;
+    return;
+  }
+  if (!sedesMap) {
+    sedesMap = L.map(box, { zoomControl: true }).setView([-9.19, -75.02], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; colaboradores de OpenStreetMap',
+    }).addTo(sedesMap);
+    sedesMapLayer = L.layerGroup().addTo(sedesMap);
+    sedesMap.on('click', ev => { if (placingClock) saveClockLocation(placingClock, ev.latlng.lat, ev.latlng.lng); });
+  }
+  setTimeout(() => sedesMap.invalidateSize(), 60);
+  renderMapMarkers();
+  if (pendingLocate) {
+    const p = pendingLocate; pendingLocate = null;
+    locateDeviceOnMap(p.kind, p.id);
+  } else {
+    fitAllClocks(true);
+  }
+}
+
+function renderMapMarkers() {
+  if (!sedesMap || !window.L) return;
+  sedesMapLayer.clearLayers();
+  sedesData.clocks.filter(c => c.lat != null && c.lng != null).forEach(c => {
+    const sede = sedesData.sedes.find(s => String(s.id) === String(c.sede_id));
+    const icon = L.divIcon({
+      className: '',
+      html: `<div class="clock-pin ${c.kind === 'adms' ? 'remote' : ''}" style="background:${sedeColor(c.sede_id)}"><span>⏱</span></div>`,
+      iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28],
+    });
+    const m = L.marker([c.lat, c.lng], { icon, draggable: true, title: c.name });
+    m.bindPopup(`
+      <div class="pop-title">${escapeHtml(c.name)}</div>
+      <div class="pop-sub">${escapeHtml(sede ? sede.name : 'Sin sede')} · ${escapeHtml(c.detail)}${c.serial ? ' · ' + escapeHtml(c.serial) : ''}</div>
+      <div>${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}</div>
+      <div class="pop-actions">
+        <button type="button" onclick='startPlacing(${JSON.stringify(c.kind)}, ${escapeHtml(JSON.stringify(c.id))})'>Mover</button>
+        <button type="button" onclick='clearClockLocation(${JSON.stringify(c.kind)}, ${escapeHtml(JSON.stringify(c.id))})'>Quitar del mapa</button>
+      </div>`);
+    m.on('dragend', ev => {
+      const p = ev.target.getLatLng();
+      saveClockLocation(c, p.lat, p.lng);
+    });
+    m._clockKey = clockKey(c);
+    m.addTo(sedesMapLayer);
+  });
+}
+
+function fitAllClocks(silent) {
+  if (!sedesMap) return;
+  const pts = sedesData.clocks.filter(c => c.lat != null).map(c => [c.lat, c.lng]);
+  if (!pts.length) { if (!silent) toast('Aún no hay relojes ubicados en el mapa', 'error'); return; }
+  if (pts.length === 1) sedesMap.setView(pts[0], 16);
+  else sedesMap.fitBounds(pts, { padding: [40, 40], maxZoom: 16 });
+}
+
+function findClock(kind, id) {
+  return sedesData.clocks.find(c => c.kind === kind && String(c.id) === String(id));
+}
+
+function locateDeviceOnMap(kind, id) {
+  const page = document.getElementById('page-sedes');
+  if (!page.classList.contains('active')) {
+    pendingLocate = { kind, id };
+    showPage('sedes');
+    return;
+  }
+  const c = findClock(kind, id);
+  if (!c) return;
+  if (c.lat != null && sedesMap) {
+    sedesMap.setView([c.lat, c.lng], Math.max(sedesMap.getZoom(), 16));
+    sedesMapLayer.eachLayer(l => { if (l._clockKey === clockKey(c)) l.openPopup(); });
+  } else {
+    startPlacing(kind, id);
+  }
+}
+
+function startPlacing(kind, id) {
+  const c = findClock(kind, id);
+  if (!c) return;
+  if (!sedesMap) {
+    const raw = prompt(`Coordenadas de "${c.name}" (latitud, longitud):`, c.lat != null ? `${c.lat}, ${c.lng}` : '');
+    if (!raw) return;
+    const [lat, lng] = raw.split(',').map(v => parseFloat(v));
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return toast('Coordenadas no válidas', 'error');
+    return saveClockLocation(c, lat, lng);
+  }
+  sedesMap.closePopup();
+  placingClock = c;
+  document.getElementById('map-banner-name').textContent = c.name;
+  document.getElementById('map-banner').hidden = false;
+  document.getElementById('sedes-map').style.cursor = 'crosshair';
+  document.querySelectorAll('.sede-clock').forEach(el => el.classList.toggle('placing', el.dataset.key === clockKey(c)));
+}
+
+function cancelPlacing() {
+  placingClock = null;
+  const banner = document.getElementById('map-banner');
+  if (banner) banner.hidden = true;
+  const box = document.getElementById('sedes-map');
+  if (box) box.style.cursor = '';
+  document.querySelectorAll('.sede-clock.placing').forEach(el => el.classList.remove('placing'));
+}
+
+async function saveClockLocation(c, lat, lng) {
+  const body = JSON.stringify({ lat: +lat.toFixed(6), lng: +lng.toFixed(6) });
+  try {
+    if (c.kind === 'adms') await api(`/api/adms/devices/${encodeURIComponent(c.id)}`, { method: 'PATCH', body });
+    else await api(`/api/devices/${c.id}`, { method: 'PATCH', body });
+    toast(`Ubicación guardada: ${c.name}`);
+    cancelPlacing();
+    const keepView = sedesMap ? { center: sedesMap.getCenter(), zoom: sedesMap.getZoom() } : null;
+    await loadSedes();
+    if (keepView && sedesMap) sedesMap.setView(keepView.center, keepView.zoom);
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function clearClockLocation(kind, id) {
+  const c = findClock(kind, id);
+  if (!c || !confirm(`¿Quitar "${c.name}" del mapa?`)) return;
+  const body = JSON.stringify({ clear_location: true });
+  try {
+    if (kind === 'adms') await api(`/api/adms/devices/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+    else await api(`/api/devices/${id}`, { method: 'PATCH', body });
+    toast('Reloj quitado del mapa');
+    loadSedes();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function searchMapPlace() {
+  const q = document.getElementById('map-search').value.trim();
+  const box = document.getElementById('map-search-results');
+  if (!q || !sedesMap) return;
+  box.hidden = false;
+  box.innerHTML = '<div class="sede-empty">Buscando…</div>';
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=es&q=${encodeURIComponent(q)}`;
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    const items = res.ok ? await res.json() : [];
+    if (!items.length) { box.innerHTML = '<div class="sede-empty">Sin resultados</div>'; return; }
+    box.innerHTML = items.map((it, i) => `<button type="button" data-i="${i}">${escapeHtml(it.display_name)}</button>`).join('');
+    box.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const it = items[+b.dataset.i];
+      sedesMap.setView([+it.lat, +it.lon], 17);
+      box.hidden = true;
+    });
+  } catch (e) {
+    box.innerHTML = '<div class="sede-empty">No se pudo buscar (¿sin internet?)</div>';
+  }
+}
+document.addEventListener('click', e => {
+  const box = document.getElementById('map-search-results');
+  if (box && !box.hidden && !e.target.closest('#map-search-results, .map-toolbar')) box.hidden = true;
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (placingClock) cancelPlacing();
+  if (document.getElementById('export-modal')?.classList.contains('open')) closeExportModal();
+});
 
 async function saveSede() {
   const name = document.getElementById('sede-name').value.trim();
@@ -3759,7 +4482,10 @@ async function saveDevice() {
   if (!ip) return toast('Ingresa la IP del reloj', 'error');
   try {
     await api('/api/devices', { method: 'POST', body: JSON.stringify({ name, ip, port, password, sede_id }) });
-    toast('Dispositivo guardado');
+    toast('Reloj guardado');
+    document.getElementById('test-result').innerHTML = '';
+    document.getElementById('device-info-panel').innerHTML = '';
+    toggleAddDevice(false);
     loadDevices(); loadSedeFilters();
   } catch (e) { toast(e.message, 'error'); }
 }
@@ -3769,6 +4495,49 @@ function isExcelDevice(d) {
   return (d.mode || 'direct') === 'excel' || ip === 'importado';
 }
 
+function timeAgo(iso) {
+  if (!iso) return 'Nunca';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const mins = Math.round((Date.now() - d) / 60000);
+  if (mins < 1) return 'Hace un momento';
+  if (mins < 60) return `Hace ${mins} min`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `Hace ${hrs} h`;
+  const days = Math.round(hrs / 24);
+  if (days < 30) return `Hace ${days} día${days === 1 ? '' : 's'}`;
+  return d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function toggleAddDevice(force) {
+  const card = document.getElementById('add-device-card');
+  const btn = document.getElementById('add-device-toggle');
+  if (!card) return;
+  const show = typeof force === 'boolean' ? force : card.hidden;
+  card.hidden = !show;
+  if (btn) btn.textContent = show ? '✕ Cancelar' : '＋ Agregar reloj';
+  if (show) document.getElementById('dev-ip')?.focus();
+}
+
+const CLOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>';
+const EXCEL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m9 9 6 6m0-6-6 6"/></svg>';
+
+function deviceState(d) {
+  if (isExcelDevice(d)) return { key: 'excel', label: 'Importado de Excel' };
+  if (d.last_sync_ok === 0 || d.last_sync_ok === '0') return { key: 'err', label: 'Error al sincronizar' };
+  if (!d.last_sync_at) return { key: 'never', label: 'Sin sincronizar' };
+  const hrs = (Date.now() - new Date(d.last_sync_at)) / 3600000;
+  if (hrs > 72) return { key: 'stale', label: 'Desactualizado' };
+  return { key: 'ok', label: 'Al día' };
+}
+
+function closeOtherMenus(current) {
+  document.querySelectorAll('details.more-menu[open]').forEach(m => { if (m !== current) m.open = false; });
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('details.more-menu')) closeOtherMenus(null);
+});
+
 async function loadDevices() {
   const el = document.getElementById('devices-list');
   const syncAllBtn = document.getElementById('sync-all-btn');
@@ -3776,44 +4545,72 @@ async function loadDevices() {
     const devs = await api('/api/devices');
     const liveDevs = devs.filter(d => !isExcelDevice(d));
     if (syncAllBtn) syncAllBtn.style.display = liveDevs.length > 1 ? '' : 'none';
-    if (!devs.length) { el.innerHTML = '<div class="empty">No hay dispositivos. Agrega uno arriba.</div>'; return; }
-    el.innerHTML = devs.map(d => {
-      const excel = isExcelDevice(d);
-      const syncOk = d.last_sync_ok === 1 || d.last_sync_ok === '1';
-      const syncFail = d.last_sync_ok === 0 || d.last_sync_ok === '0';
-      const lastLabel = d.last_sync_at ? formatSyncTime(d.last_sync_at) : 'Nunca sincronizado';
-      const err = d.last_sync_error ? `<div class="device-sync-error">Último error: ${escapeHtml(d.last_sync_error)}</div>` : '';
-      return `
-      <div class="device-card" style="flex-direction:column;align-items:stretch;gap:12px">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
-          <div class="info">
-            <h4>${escapeHtml(d.name)} <span class="badge badge-blue">${escapeHtml(d.sede_name || 'Sin sede')}</span>
-              ${syncOk ? '<span class="badge badge-green">Sincronizado</span>' : ''}
-              ${syncFail ? '<span class="badge badge-warn">Error de sync</span>' : ''}
-            </h4>
-            <p>${escapeHtml(d.ip)}:${d.port} · Serial: ${escapeHtml(d.serial || '—')}</p>
-            <div class="device-sync-meta">
-              <span>👥 En base local: <strong>${d.local_users ?? 0}</strong> empleados</span>
-              <span>📋 <strong>${Number(d.local_records || 0).toLocaleString('es-PE')}</strong> marcaciones</span>
-              <span>🕒 Última sync: <strong>${escapeHtml(lastLabel)}</strong></span>
-            </div>
-            ${syncFail ? err : ''}
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-outline btn-sm" onclick='renameDevice(${d.id}, ${JSON.stringify(d.name || "")})'>✎ Nombre</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteDevice(${d.id})">🗑 Eliminar</button>
-          </div>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px">
-          <span style="font-size:11px;color:var(--muted);width:100%;margin-bottom:2px">${excel ? 'Dispositivo importado (Excel):' : 'Acciones del reloj (conexión directa):'}</span>
-          ${excel ? '' : `<button class="btn btn-success btn-sm" id="sync-btn-${d.id}" onclick="syncDevice(${d.id})" title="Lee usuarios y marcaciones del reloj y los guarda en la base local">🔄 Sincronizar</button>`}
-          ${excel ? '' : `<button class="btn btn-primary btn-sm" onclick="downloadDeviceAttendance(${d.id})" title="Descargar marcaciones del reloj y guardar">📋 Descargar asistencia</button>`}
-          ${excel ? '' : `<button class="btn btn-outline btn-sm" onclick="downloadDeviceUsers(${d.id})" title="Descargar empleados del reloj y guardar">👥 Descargar usuarios</button>`}
-          ${excel ? '' : `<button class="btn btn-outline btn-sm" onclick="downloadDeviceInfo(${d.id})" title="Información técnica del dispositivo">ℹ️ Info dispositivo</button>`}
-          ${excel ? '' : `<button class="btn btn-outline btn-sm" onclick="syncTime(${d.id})" title="Igualar hora del reloj con la laptop">🕐 Sincronizar hora</button>`}
-          ${excel ? '' : `<button class="btn btn-outline btn-sm" onclick="downloadDeviceAll(${d.id})" title="ZIP con info, usuarios y asistencia">📦 ZIP completo</button>`}
-        </div>
+    const states = devs.map(deviceState);
+    const setTxt = (id, v) => { const n = document.getElementById(id); if (n) n.textContent = v; };
+    setTxt('cs-total', liveDevs.length);
+    setTxt('cs-ok', states.filter(s => s.key === 'ok').length);
+    setTxt('cs-err', states.filter(s => s.key === 'err').length);
+    setTxt('cs-records', devs.reduce((n, d) => n + Number(d.local_records || 0), 0).toLocaleString('es-PE'));
+    setNavBadge('nav-badge-devices', states.filter(s => s.key === 'err').length);
+    if (!devs.length) {
+      el.innerHTML = `<div class="empty-state">
+        <div class="empty-ico">${CLOCK_SVG}</div>
+        <h4>Aún no hay relojes</h4>
+        <p>Agrega el primer reloj con su IP para empezar a sincronizar marcaciones.</p>
+        <button class="btn btn-primary" type="button" onclick="toggleAddDevice(true)">＋ Agregar reloj</button>
       </div>`;
+      toggleAddDevice(true);
+      return;
+    }
+    el.innerHTML = devs.map((d, i) => {
+      const st = states[i];
+      const excel = st.key === 'excel';
+      const located = d.lat != null && d.lng != null;
+      const nameJson = escapeHtml(JSON.stringify(d.name || ''));
+      const err = st.key === 'err' && d.last_sync_error
+        ? `<div class="clock-error" title="${escapeHtml(d.last_sync_error)}">⚠ ${escapeHtml(d.last_sync_error)}</div>` : '';
+      const menu = `
+        <details class="more-menu" ontoggle="if(this.open)closeOtherMenus(this)">
+          <summary class="btn btn-outline btn-sm" title="Más acciones">⋯ Más</summary>
+          <div class="menu-pop">
+            ${excel ? '' : `
+            <div class="menu-label">Descargar del reloj</div>
+            <button type="button" onclick="downloadDeviceAttendance(${d.id})">📋 Marcaciones (CSV)</button>
+            <button type="button" onclick="downloadDeviceUsers(${d.id})">👥 Empleados (CSV)</button>
+            <button type="button" onclick="downloadDeviceAll(${d.id})">📦 Todo en un ZIP</button>
+            <button type="button" onclick="downloadDeviceInfo(${d.id})">ℹ️ Información técnica</button>
+            <div class="menu-sep"></div>
+            <button type="button" onclick="syncTime(${d.id})">🕐 Igualar hora con esta PC</button>`}
+            <button type="button" onclick='renameDevice(${d.id}, ${nameJson})'>✎ Cambiar nombre</button>
+            ${excel ? '' : `<button type="button" onclick="locateDeviceOnMap('device', ${d.id})">📍 ${located ? 'Ver en el mapa' : 'Ubicar en el mapa'}</button>`}
+            <div class="menu-sep"></div>
+            <button type="button" class="danger" onclick="deleteDevice(${d.id})">🗑 Eliminar reloj</button>
+          </div>
+        </details>`;
+      return `
+      <article class="clock-card st-${st.key}">
+        <div class="clock-top">
+          <div class="clock-ico">${excel ? EXCEL_SVG : CLOCK_SVG}</div>
+          <div class="clock-title">
+            <h4 title="${escapeHtml(d.name)}">${escapeHtml(d.name)}</h4>
+            <span>${escapeHtml(d.sede_name || 'Sin sede')}${excel ? '' : ` · ${escapeHtml(d.ip)}:${d.port}`}</span>
+          </div>
+          <span class="clock-state"><i></i>${st.label}</span>
+        </div>
+        <div class="clock-stats">
+          <div><b>${Number(d.local_users ?? 0).toLocaleString('es-PE')}</b><span>Empleados</span></div>
+          <div><b>${Number(d.local_records || 0).toLocaleString('es-PE')}</b><span>Marcaciones</span></div>
+          <div title="${escapeHtml(formatSyncTime(d.last_sync_at))}"><b>${escapeHtml(timeAgo(d.last_sync_at))}</b><span>Sincronizado</span></div>
+        </div>
+        ${err}
+        <div class="clock-foot">
+          <span class="clock-serial">${located ? '📍 ' : ''}Serie: ${escapeHtml(d.serial || '—')}</span>
+          <div class="clock-actions">
+            ${excel ? '' : `<button class="btn btn-primary btn-sm" id="sync-btn-${d.id}" type="button" onclick="syncDevice(${d.id})" title="Lee empleados y marcaciones del reloj y guarda las nuevas">🔄 Sincronizar</button>`}
+            ${menu}
+          </div>
+        </div>
+      </article>`;
     }).join('');
   } catch (e) { el.innerHTML = `<div class="empty">Error: ${escapeHtml(e.message)}</div>`; }
 }
@@ -3958,7 +4755,7 @@ async function renameDevice(id, currentName) {
 }
 
 async function deleteDevice(id) {
-  if (!confirm('¿Eliminar dispositivo?')) return;
+  if (!confirm('¿Eliminar este reloj? Las marcaciones ya guardadas no se borran.')) return;
   await api(`/api/devices/${id}`, { method: 'DELETE' });
   toast('Eliminado');
   loadDevices();
@@ -4488,7 +5285,7 @@ async function generateEasyReport() {
     ]);
     renderEasyResults(type, { summary, tardiness, rows, punchObs }, { userId, personLabel });
     document.getElementById('easy-results-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    toast('Reporte listo — usa los botones Excel si deseas descargar');
+    toast('Reporte listo — usa Exportar para descargarlo en Excel o CSV');
   } catch (e) {
     toast(e.message, 'error');
   }
@@ -5122,27 +5919,67 @@ async function loadAdmsDevices() {
   const el = document.getElementById('adms-devices-list');
   try {
     const [devs, sedes] = await Promise.all([api('/api/adms/devices'), api('/api/sedes')]);
-    if (!devs.length) { el.innerHTML = '<div class="empty">Esperando conexión del reloj...</div>'; return; }
+    const onlineCount = devs.filter(d => d.last_seen && (Date.now() - new Date(d.last_seen)) < 5 * 60000).length;
+    const pill = document.getElementById('adms-online-pill');
+    if (pill) {
+      pill.textContent = devs.length ? `${onlineCount} de ${devs.length} en línea` : 'Sin relojes remotos';
+      pill.className = 'pill ' + (onlineCount ? 'ok' : 'muted');
+    }
+    const count = document.getElementById('adms-count');
+    if (count) count.textContent = `${devs.length} registrado(s)`;
+    setNavBadge('nav-badge-adms', onlineCount);
+    if (!devs.length) { el.innerHTML = '<div class="empty">Esperando la primera conexión de un reloj…</div>'; return; }
     el.innerHTML = devs.map(d => {
-      const lastSeen = d.last_seen ? new Date(d.last_seen) : null;
-      const mins = lastSeen ? (Date.now() - lastSeen) / 60000 : 999;
-      const online = mins < 5;
+      const online = d.last_seen && (Date.now() - new Date(d.last_seen)) < 5 * 60000;
+      const ser = escapeHtml(d.serial);
+      const serJs = escapeHtml(JSON.stringify(d.serial));
       const opts = '<option value="">Sin sede</option>' + sedes.map(s =>
-        `<option value="${s.id}" ${String(d.sede_id)===String(s.id)?'selected':''}>${s.name}</option>`
-      ).join('');
-      return `<div class="device-card" style="flex-wrap:wrap;gap:12px">
-        <div class="info">
-          <h4><span class="status-dot ${online?'online':'offline'}"></span>${d.alias || d.serial}</h4>
-          <p>Serial: ${d.serial} · ${d.last_seen || '—'}</p>
+        `<option value="${s.id}" ${String(d.sede_id) === String(s.id) ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+      const located = d.lat != null && d.lng != null;
+      return `<div class="remote-row">
+        <span class="status-dot ${online ? 'online' : 'offline'}" title="${online ? 'En línea' : 'Desconectado'}"></span>
+        <div style="min-width:0">
+          <div class="nm">${escapeHtml(d.alias || d.serial)}</div>
+          <div class="sub">${ser} · ${online ? 'en línea' : 'visto ' + escapeHtml(timeAgo(d.last_seen).toLowerCase())}</div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <select class="form-group" style="width:auto;padding:6px 10px;font-size:12px" id="adms-sede-${d.serial}" onchange="assignAdmsSede('${d.serial}')">${opts}</select>
-          <input placeholder="Alias" value="${d.alias||''}" style="width:120px;padding:6px 10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px" id="adms-alias-${d.serial}" onblur="assignAdmsSede('${d.serial}')">
-          <span class="badge ${online?'badge-green':'badge-gray'}">${online?'En línea':'Desconectado'}</span>
+        <div class="ctrls">
+          <select id="adms-sede-${ser}" onchange='assignAdmsSede(${serJs})' title="Sede">${opts}</select>
+          <input placeholder="Alias" value="${escapeHtml(d.alias || '')}" id="adms-alias-${ser}" onblur='assignAdmsSede(${serJs})' title="Nombre visible">
+          <button class="icon-btn" type="button" title="${located ? 'Ver en el mapa' : 'Ubicar en el mapa'}" onclick='locateDeviceOnMap("adms", ${serJs})'>📍</button>
         </div>
+        <details><summary>Detalles técnicos</summary>
+          <dl class="kv">
+            <dt>Serie</dt><dd>${ser}</dd>
+            <dt>Último contacto</dt><dd>${escapeHtml(formatSyncTime(d.last_seen))}</dd>
+            <dt>Sede</dt><dd>${escapeHtml(d.sede_name || '—')}</dd>
+            <dt>Ubicación</dt><dd>${located ? `${(+d.lat).toFixed(5)}, ${(+d.lng).toFixed(5)}` : 'Sin ubicar'}</dd>
+          </dl>
+          ${d.options ? `<div class="opts">${escapeHtml(d.options)}</div>` : ''}
+        </details>
       </div>`;
     }).join('');
-  } catch (e) { el.innerHTML = `<div class="empty">${e.message}</div>`; }
+  } catch (e) { el.innerHTML = `<div class="empty">${escapeHtml(e.message)}</div>`; }
+}
+
+function normalizeAdmsUrl(url) {
+  url = url.trim();
+  if (!url) return '';
+  return url.endsWith('/iclock/') ? url : (url.endsWith('/') ? url + 'iclock/' : url + '/iclock/');
+}
+
+function updatePublicUrlState() {
+  const el = document.getElementById('public-url-state');
+  const url = document.getElementById('public-adms-url')?.value.trim() || '';
+  if (!el) return;
+  const isLocal = /^https?:\/\/(127\.|localhost|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(url);
+  if (!url) { el.textContent = 'Sin configurar'; el.className = 'pill muted'; }
+  else if (isLocal) { el.textContent = 'IP local'; el.className = 'pill warn'; }
+  else { el.textContent = 'Configurada'; el.className = 'pill ok'; }
+}
+
+function copyLanUrl() {
+  const url = serverInfo.lan_adms_url || document.getElementById('lan-url').textContent;
+  navigator.clipboard.writeText(url).then(() => toast('URL de red local copiada'), () => toast(url));
 }
 
 async function assignAdmsSede(serial) {
@@ -5154,6 +5991,7 @@ async function assignAdmsSede(serial) {
       body: JSON.stringify({ sede_id: sede_id ? +sede_id : null, alias: alias || null }),
     });
     toast('Reloj remoto actualizado');
+    if (document.getElementById('page-sedes')?.classList.contains('active')) loadSedes();
   } catch (e) { toast(e.message, 'error'); }
 }
 
@@ -5174,9 +6012,11 @@ checkAuth().then(() => {
   loadServerInfo();
   loadSedeFilters();
   checkUpdateNotice();
+  refreshNavBadges();
 });
 setInterval(updateClock, 30000);
 setInterval(() => {
+  refreshNavBadges();
   const active = document.querySelector('.page.active');
   if (active?.id === 'page-internet') loadAdmsDevices();
   if (active?.id === 'page-dashboard') loadDashboard();

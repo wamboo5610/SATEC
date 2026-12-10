@@ -94,11 +94,26 @@ class SedeCreate(BaseModel):
 class DeviceUpdate(BaseModel):
     name: str | None = None
     sede_id: int | None = None
+    lat: float | None = None
+    lng: float | None = None
+    clear_location: bool = False
 
 
 class AdmsUpdate(BaseModel):
     sede_id: int | None = None
     alias: str | None = None
+    lat: float | None = None
+    lng: float | None = None
+    clear_location: bool = False
+
+
+class ExportOpenRequest(BaseModel):
+    path: str
+    folder: bool = False
+
+
+def _valid_location(lat, lng) -> bool:
+    return lat is not None and lng is not None and -90 <= lat <= 90 and -180 <= lng <= 180
 
 
 class DeviceTest(BaseModel):
@@ -239,6 +254,7 @@ class ExportSaveRequest(BaseModel):
     year: int | None = None
     month: int | None = None
     download_id: int | None = None
+    filename: str | None = None
 
 
 class UpdateSettingsRequest(BaseModel):
@@ -1036,12 +1052,39 @@ def send_or_save(buf, fname: str, media: str, dest_path: str | None = None):
     )
 
 
+@app.post("/api/export/open")
+def export_open(data: ExportOpenRequest, request: Request):
+    """Abre en la PC un archivo recién exportado (o su carpeta). Solo escritorio."""
+    import os
+    import subprocess
+
+    if not is_desktop() or os.name != "nt":
+        raise HTTPException(400, "Solo disponible en la aplicación de escritorio")
+    host = (request.client.host if request.client else "") or ""
+    if host not in ("127.0.0.1", "::1", "localhost"):
+        raise HTTPException(403, "Solo desde esta PC")
+    target = Path(data.path).expanduser()
+    if target.suffix.lower() not in (".xlsx", ".csv", ".zip") or not target.is_file():
+        raise HTTPException(404, "Archivo no encontrado")
+    if data.folder:
+        subprocess.Popen(["explorer", "/select,", str(target)])
+    else:
+        os.startfile(str(target))  # noqa: S606 - archivo exportado por el propio usuario
+    return {"ok": True}
+
+
 @app.post("/api/export/save")
 def export_save(data: ExportSaveRequest, request: Request):
     """Exporta por POST (con sesión). Evita el 401 de WebView2 en descargas GET."""
     kind = (data.kind or "").strip()
     dest = (data.path or "").strip() or None
     stamp = datetime.now().strftime("%Y%m%d_%H%M")
+    if not dest and data.filename and is_desktop():
+        import re as _re
+
+        safe = _re.sub(r'[\\/:*?"<>|]+', "-", Path(data.filename).name).strip(" .")
+        if safe and Path(safe).suffix.lower() in (".xlsx", ".csv", ".zip"):
+            dest = str(get_reportes_dir() / safe)
 
     if kind == "tardiness_xlsx":
         report = _tardiness_export_data(
@@ -1354,6 +1397,16 @@ def patch_device(device_id: int, data: DeviceUpdate):
     if not db.get_device(device_id):
         raise HTTPException(404, "Reloj no encontrado")
     payload = data.model_dump(exclude_none=True)
+    clear_loc = payload.pop("clear_location", False)
+    lat, lng = payload.pop("lat", None), payload.pop("lng", None)
+    if clear_loc:
+        db.set_device_location(device_id, None, None)
+    elif lat is not None or lng is not None:
+        if not _valid_location(lat, lng):
+            raise HTTPException(400, "Ubicación no válida")
+        db.set_device_location(device_id, lat, lng)
+    if not payload and (clear_loc or lat is not None):
+        return {"message": "Ubicación actualizada"}
     if "name" in payload:
         payload["name"] = str(payload["name"]).strip()
         if not payload["name"]:
@@ -1794,6 +1847,12 @@ def adms_devices():
 
 @app.patch("/api/adms/devices/{serial}")
 def patch_adms_device(serial: str, data: AdmsUpdate):
+    if data.clear_location:
+        db.set_adms_location(serial, None, None)
+    elif data.lat is not None or data.lng is not None:
+        if not _valid_location(data.lat, data.lng):
+            raise HTTPException(400, "Ubicación no válida")
+        db.set_adms_location(serial, data.lat, data.lng)
     db.update_adms_device(serial, data.sede_id, data.alias)
     return {"message": "Actualizado"}
 

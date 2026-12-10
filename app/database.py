@@ -231,6 +231,12 @@ def _migrate(conn):
         conn.execute("ALTER TABLE adms_devices ADD COLUMN sede_id INTEGER")
     if "alias" not in acols:
         conn.execute("ALTER TABLE adms_devices ADD COLUMN alias TEXT")
+    # Ubicación en el mapa (Sedes)
+    for table in ("devices", "adms_devices"):
+        tcols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+        for col in ("lat", "lng"):
+            if col not in tcols:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} REAL")
 
     if conn.execute("SELECT COUNT(*) FROM sedes").fetchone()[0] == 0:
         conn.execute("INSERT INTO sedes (name) VALUES ('Sede Principal')")
@@ -431,7 +437,7 @@ def update_device(device_id, **kwargs):
         "name", "sede_id", "ip", "port", "password", "serial",
         "last_sync_at", "last_sync_attempt_at", "last_sync_ok",
         "last_sync_users", "last_sync_records_fetched", "last_sync_records_new",
-        "last_sync_error",
+        "last_sync_error", "lat", "lng",
     }
     fields = {k: v for k, v in kwargs.items() if k in allowed and v is not None}
     if not fields:
@@ -891,6 +897,17 @@ def upsert_adms_device(serial, options=None, sede_id=None, alias=None):
             (serial, sede_id, alias, datetime.now().isoformat(), options,
              datetime.now().isoformat(), options),
         )
+
+
+def set_device_location(device_id, lat, lng):
+    """Guarda (o borra con None) la ubicación de un reloj directo."""
+    with get_conn() as conn:
+        conn.execute("UPDATE devices SET lat=?, lng=? WHERE id=?", (lat, lng, device_id))
+
+
+def set_adms_location(serial, lat, lng):
+    with get_conn() as conn:
+        conn.execute("UPDATE adms_devices SET lat=?, lng=? WHERE serial=?", (lat, lng, serial))
 
 
 def update_adms_device(serial, sede_id=None, alias=None):
