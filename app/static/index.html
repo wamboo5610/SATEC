@@ -814,9 +814,144 @@
     @media(max-width:900px){
       .sidebar { background: var(--surface-solid); }
     }
+
+    /* ════════ v2.12 — progreso, Hoy en vivo, respaldo automático ════════ */
+    [hidden] { display: none !important; }
+    .pbar { position: relative; height: 4px; border-radius: 4px; background: var(--border); overflow: hidden; }
+    .pbar-fill { height: 100%; width: 0; border-radius: 4px; background: var(--accent); transition: width .25s linear; }
+    .pbar.mini { height: 3px; margin-top: 6px; }
+    .global-sync-bar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 9999; pointer-events: none; }
+    .global-sync-bar i { display: block; height: 100%; width: 0; background: var(--accent); box-shadow: 0 0 8px var(--accent); transition: width .25s linear; }
+
+    .sync-progress { margin-bottom: 16px; }
+    .sp-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .sp-title { font-family: var(--font-title); font-weight: 600; font-size: 15px; }
+    .sp-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .sp-pct { font: 600 26px/1 var(--font-title); font-variant-numeric: tabular-nums; color: var(--accent); }
+    .sync-progress.done .sp-pct { color: var(--muted); }
+    .sp-list { display: grid; gap: 2px; margin-top: 12px; max-height: 320px; overflow: auto; }
+    .sp-row { display: grid; grid-template-columns: 22px minmax(160px, 1fr) 2fr; gap: 12px; align-items: center; padding: 8px 6px; border-radius: 4px; font-size: 13px; }
+    .sp-row.running { background: var(--nav-hover); }
+    .sp-name { min-width: 0; display: flex; flex-direction: column; }
+    .sp-name strong, .sp-name span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-name span, .sp-detail { color: var(--muted); font-size: 12px; }
+    .sp-row.ok .sp-detail { color: var(--text); }
+    .sp-row.ok .pbar-fill { background: var(--accent); }
+    .sp-row.error .pbar, .sp-row.ok .pbar { display: none; }
+    .sp-row.pending .pbar { opacity: .5; }
+    .sp-ico { width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; }
+    .sp-ico.pending { border: 2px solid var(--stroke-strong); }
+    .sp-ico.running { border: 2px solid var(--border); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+    .sp-ico.ok { background: var(--accent); }
+    html[data-theme="dark"] .sp-ico.ok { color: #06281a; }
+    .sp-ico.err { background: #c42b1c; }
+    .sp-err { color: #c42b1c; }
+    html[data-theme="dark"] .sp-err { color: #ff99a4; }
+    .sp-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Navegación: punto «en vivo» */
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #e5484d; margin-left: auto; box-shadow: 0 0 0 0 rgba(229, 72, 77, .5); animation: livepulse 2s infinite; }
+    body.nav-collapsed .live-dot { position: absolute; top: 8px; right: 10px; }
+    @keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(229, 72, 77, .45); } 70% { box-shadow: 0 0 0 6px rgba(229, 72, 77, 0); } 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0); } }
+
+    /* Hoy en vivo */
+    #page-today .page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .today-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .today-tools select, .today-tools input[type="date"], #today-search {
+      height: 32px; padding: 0 10px; border-radius: 4px; border: 1px solid var(--border); border-bottom-color: var(--stroke-strong);
+      background: var(--surface-solid); color: var(--text); font: 400 13px var(--font-ui);
+    }
+    html[data-theme="dark"] .today-tools select, html[data-theme="dark"] .today-tools input, html[data-theme="dark"] #today-search { background: rgba(255, 255, 255, .05); color-scheme: dark; }
+    .today-kpis { display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .tk { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 14px 16px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); text-align: left; color: var(--text); font: inherit; cursor: pointer; position: relative; overflow: hidden; }
+    button.tk:hover { background: var(--surface-solid); border-color: var(--stroke-strong); }
+    .tk::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: var(--tk, var(--accent)); }
+    .tk.ok { --tk: #0f7b4a; } .tk.warn { --tk: #c27c0e; } .tk.err { --tk: #c42b1c; } .tk.info { --tk: #2563eb; }
+    html[data-theme="dark"] .tk.ok { --tk: #3ccf8e; } html[data-theme="dark"] .tk.warn { --tk: #fbbf24; } html[data-theme="dark"] .tk.err { --tk: #ff8a8a; } html[data-theme="dark"] .tk.info { --tk: #7aa7ff; }
+    .tk-label { font-size: 12px; color: var(--muted); }
+    .tk-value { font: 600 28px/1.1 var(--font-title); font-variant-numeric: tabular-nums; color: var(--tk); }
+    .tk-pct { flex-direction: row; align-items: center; gap: 14px; cursor: default; }
+    .tk-pct::before { display: none; }
+    .tk-sub { font-size: 12px; color: var(--muted); }
+    .tk-pct .tk-label { font-size: 14px; color: var(--text); font-weight: 600; }
+    .tk-ring { --p: 0; width: 56px; height: 56px; border-radius: 50%; flex: none; display: grid; place-items: center;
+      background: radial-gradient(closest-side, var(--surface-solid) 76%, transparent 78%), conic-gradient(var(--accent) calc(var(--p) * 1%), var(--border) 0); }
+    .tk-ring span { font: 600 14px var(--font-title); }
+    .today-layout { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.6fr); gap: 16px; align-items: start; }
+    .today-sedes { display: grid; gap: 4px; }
+    .today-sedes.loading { opacity: .55; transition: opacity .2s; }
+    .ts-row { display: block; width: 100%; text-align: left; padding: 10px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+    .ts-row:hover { background: var(--nav-hover); }
+    .ts-top { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .ts-num { margin-left: auto; font: 600 15px var(--font-title); font-variant-numeric: tabular-nums; }
+    .ts-num small { font-weight: 400; color: var(--muted); font-size: 12px; }
+    .ts-tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--nav-hover); color: var(--muted); white-space: nowrap; }
+    .ts-tag.warn { background: rgba(194, 124, 14, .14); color: #9a6200; }
+    html[data-theme="dark"] .ts-tag.warn { color: #fbbf24; }
+    .ts-bar { display: flex; height: 6px; margin: 8px 0 6px; border-radius: 6px; overflow: hidden; background: var(--border); }
+    .ts-bar i { display: block; height: 100%; }
+    .ts-bar .p { background: #0f7b4a; } .ts-bar .l { background: #e3a008; } .ts-bar .m { background: #e5484d; opacity: .75; }
+    html[data-theme="dark"] .ts-bar .p { background: #3ccf8e; }
+    .ts-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
+    .today-people-card .card-head { gap: 12px; flex-wrap: wrap; }
+    #today-search { width: 220px; }
+    .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 6px; background: var(--surface2); border: 1px solid var(--border); }
+    .seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font: 500 13px var(--font-ui); cursor: pointer; white-space: nowrap; }
+    .seg button span { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--border); font-size: 11px; color: var(--text); }
+    .seg button:hover { color: var(--text); }
+    .seg button.active { background: var(--surface-solid); color: var(--text); font-weight: 600; box-shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(0, 0, 0, .06); }
+    .today-people { max-height: 62vh; overflow: auto; margin: 4px -8px 0; }
+    .tp-row { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 8px; border-radius: 4px; }
+    .tp-row:hover { background: var(--nav-hover); }
+    .tp-av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #fff; background: #0f7b4a; }
+    .tp-av.late { background: #c27c0e; } .tp-av.missing { background: #8a8f98; } .tp-av.justified { background: #2563eb; }
+    .tp-name { min-width: 0; display: flex; flex-direction: column; }
+    .tp-name strong { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tp-name span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tp-right { display: flex; align-items: center; gap: 8px; }
+    .tp-time { font: 600 14px var(--font-title); font-variant-numeric: tabular-nums; }
+    .tp-last { font-size: 12px; color: var(--muted); }
+    .tp-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+    .tp-badge.ok { background: rgba(15, 123, 74, .12); color: #0f7b4a; }
+    .tp-badge.late { background: rgba(194, 124, 14, .15); color: #9a6200; }
+    .tp-badge.info { background: rgba(37, 99, 235, .12); color: #1d4ed8; text-transform: capitalize; }
+    html[data-theme="dark"] .tp-badge.ok { color: #3ccf8e; } html[data-theme="dark"] .tp-badge.late { color: #fbbf24; } html[data-theme="dark"] .tp-badge.info { color: #93b4ff; }
+    .today-note { margin-top: 14px; font-size: 12px; color: var(--muted); max-width: 900px; }
+
+    /* Respaldo automático */
+    .switch { position: relative; display: inline-flex; cursor: pointer; }
+    .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .switch-track { width: 40px; height: 20px; border-radius: 10px; border: 1px solid var(--stroke-strong); background: transparent; position: relative; transition: background .15s; }
+    .switch-track::after { content: ""; position: absolute; top: 3px; left: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+    .switch input:checked + .switch-track { background: var(--accent); border-color: var(--accent); }
+    .switch input:checked + .switch-track::after { transform: translateX(19px); background: #fff; }
+    .switch input:focus-visible + .switch-track { outline: 2px solid var(--text); outline-offset: 2px; }
+    .ab-status { font-size: 13px; line-height: 1.6; margin: 2px 0 14px; }
+    .ab-muted { color: var(--muted); font-size: 12px; word-break: break-all; }
+    .ab-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--muted); }
+    .ab-dot.on { background: var(--accent); } .ab-dot.err { background: #c42b1c; }
+    .ab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .ab-folder { display: flex; gap: 8px; }
+    .ab-folder input { flex: 1; min-width: 0; }
+    .ab-hint { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .ab-list { margin-top: 14px; display: grid; gap: 4px; }
+    .ab-item { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 4px; }
+    .ab-item:hover { background: var(--nav-hover); }
+    .ab-item div { display: flex; flex-direction: column; font-size: 13px; }
+    .ab-item div span { font-size: 12px; color: var(--muted); }
+    .ab-file { width: 30px; height: 30px; border-radius: 4px; display: grid; place-items: center; font-size: 9px; font-weight: 700; color: #fff; background: #5b6472; }
+    .ab-more { font-size: 12px; color: var(--muted); padding: 4px 8px; }
+
+    @media (max-width: 1100px) {
+      .today-kpis { grid-template-columns: repeat(2, 1fr); }
+      .tk-pct { grid-column: 1 / -1; }
+      .today-layout { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
+<div class="global-sync-bar" id="global-sync-bar" hidden><i></i></div>
 <div class="sidebar-overlay" id="sidebar-overlay"></div>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -833,6 +968,11 @@
       <button class="nav-btn active" data-page="dashboard" data-module="dashboard" title="Inicio">
         <span class="rail-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
         <span class="rail-label">Inicio</span>
+      </button>
+      <button class="nav-btn" data-page="today" data-module="dashboard" title="Asistencia de hoy en vivo">
+        <span class="rail-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></svg></span>
+        <span class="rail-label">Hoy en vivo</span>
+        <span class="live-dot" aria-hidden="true"></span>
       </button>
       <button class="nav-btn" data-page="devices" data-module="devices" title="Relojes biométricos">
         <span class="rail-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
@@ -939,6 +1079,51 @@
       </div>
     </div>
     <!-- DASHBOARD / MÓDULOS -->
+    <section class="page" id="page-today">
+      <div class="page-header">
+        <div>
+          <h2>Hoy en vivo</h2>
+          <p id="today-sub">Quién llegó, quién llegó tarde y quién aún no marca, por sede.</p>
+        </div>
+        <div class="header-actions today-tools">
+          <select id="today-sede" onchange="loadToday()" aria-label="Sede"><option value="">Todas las sedes</option></select>
+          <input type="date" id="today-date" onchange="loadToday()" aria-label="Fecha">
+          <button class="btn btn-outline" type="button" onclick="loadToday()" title="Actualizar ahora">↻ Actualizar</button>
+        </div>
+      </div>
+
+      <div class="today-kpis">
+        <div class="tk tk-pct">
+          <div class="tk-ring" id="tk-ring" style="--p:0"><span id="tk-pct">—</span></div>
+          <div><div class="tk-label">Asistencia</div><div class="tk-sub" id="tk-expected">— esperados</div></div>
+        </div>
+        <button class="tk ok" type="button" onclick="setTodayTab('present')"><div class="tk-label">Presentes</div><div class="tk-value" id="tk-present">—</div></button>
+        <button class="tk warn" type="button" onclick="setTodayTab('late')"><div class="tk-label">Tardanzas</div><div class="tk-value" id="tk-late">—</div></button>
+        <button class="tk err" type="button" onclick="setTodayTab('missing')"><div class="tk-label">Sin marcar</div><div class="tk-value" id="tk-missing">—</div></button>
+        <button class="tk info" type="button" onclick="setTodayTab('justified')"><div class="tk-label">Justificados</div><div class="tk-value" id="tk-justified">—</div></button>
+      </div>
+
+      <div class="today-layout">
+        <div class="card today-sedes-card">
+          <div class="card-head"><h3>Por sede</h3><span class="meta" id="today-updated">—</span></div>
+          <div id="today-sedes" class="today-sedes"><div class="empty">Cargando…</div></div>
+        </div>
+        <div class="card today-people-card">
+          <div class="card-head">
+            <div class="seg" role="tablist" id="today-tabs">
+              <button type="button" data-tab="present" class="active" onclick="setTodayTab('present')">Presentes</button>
+              <button type="button" data-tab="late" onclick="setTodayTab('late')">Tarde</button>
+              <button type="button" data-tab="missing" onclick="setTodayTab('missing')">Sin marcar</button>
+              <button type="button" data-tab="justified" onclick="setTodayTab('justified')">Justificados</button>
+            </div>
+            <input type="search" id="today-search" placeholder="Buscar nombre o DNI" oninput="renderTodayPeople()">
+          </div>
+          <div id="today-people" class="today-people"></div>
+        </div>
+      </div>
+      <p class="today-note">«Sin marcar» considera al personal que marcó al menos una vez en los últimos 30 días y cuya sede trabaja hoy. Los datos llegan al sincronizar los relojes (o al instante con los relojes remotos ADMS). Se actualiza solo cada minuto.</p>
+    </section>
+
     <section class="page active" id="page-dashboard">
       <div class="home-hero">
         <div class="welcome-card">
@@ -1104,6 +1289,21 @@
         <div id="device-info-panel"></div>
       </div>
 
+      <div class="card sync-progress" id="sync-progress" hidden>
+        <div class="sp-head">
+          <div>
+            <div class="sp-title" id="sp-title">Sincronizando relojes…</div>
+            <div class="sp-sub" id="sp-sub">Preparando…</div>
+          </div>
+          <div class="sp-pct" id="sp-pct">0%</div>
+        </div>
+        <div class="pbar"><div class="pbar-fill" id="sp-bar"></div></div>
+        <div class="sp-list" id="sp-list"></div>
+        <div class="sp-foot" id="sp-foot" hidden>
+          <span id="sp-summary"></span>
+          <button class="btn btn-outline btn-sm" type="button" onclick="hideSyncProgress()">Cerrar</button>
+        </div>
+      </div>
       <div id="device-sync-result" style="display:none"></div>
       <div id="devices-list" class="clock-grid"></div>
     </section>
@@ -1929,6 +2129,44 @@
             En escritorio se abre el explorador de Windows para elegir la carpeta.
           </p>
         </div>
+        <div class="card" id="autobak-card">
+          <div class="card-head">
+            <h3>Respaldo automático</h3>
+            <label class="switch" title="Activar o pausar el respaldo diario">
+              <input type="checkbox" id="ab-enabled" onchange="saveAutoBackup({ enabled: this.checked })">
+              <span class="switch-track"></span>
+            </label>
+          </div>
+          <p class="ab-status" id="ab-status">Cargando…</p>
+          <div class="ab-grid">
+            <div class="form-group">
+              <label for="ab-keep">Conservar</label>
+              <select id="ab-keep" onchange="saveAutoBackup({ keep: Number(this.value) })">
+                <option value="7">Últimos 7 días</option>
+                <option value="15">Últimos 15 días</option>
+                <option value="30">Últimos 30 días</option>
+                <option value="60">Últimos 60 días</option>
+                <option value="90">Últimos 90 días</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="ab-hour">Hacerlo desde las</label>
+              <select id="ab-hour" onchange="saveAutoBackup({ hour: Number(this.value) })"></select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="ab-folder">Carpeta</label>
+            <div class="ab-folder">
+              <input id="ab-folder" placeholder="Carpeta por defecto (RESPALDOS)" spellcheck="false">
+              <button class="btn btn-outline btn-sm" type="button" onclick="saveAutoBackupFolder()">Guardar</button>
+            </div>
+            <small class="ab-hint">Tip: usa una carpeta de OneDrive o un disco externo para tener una copia fuera de esta PC.</small>
+          </div>
+          <div class="btn-row" style="margin-top:4px">
+            <button class="btn btn-primary" type="button" id="ab-run" onclick="runAutoBackupNow()">Respaldar ahora</button>
+          </div>
+          <div class="ab-list" id="ab-list"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -2153,12 +2391,14 @@ let moduleLabels = {};
 let passwordModalForced = false;
 const PAGE_MODULE_MAP = {
   users: 'employees',
+  today: 'dashboard',
   accounts: 'accounts',
   more: 'more',
 };
-const PAGE_ORDER = ['dashboard', 'attendance', 'recursos', 'users', 'devices', 'more', 'excel', 'offline', 'sedes', 'schedules', 'internet', 'accounts', 'system'];
+const PAGE_ORDER = ['dashboard', 'today', 'attendance', 'recursos', 'users', 'devices', 'more', 'excel', 'offline', 'sedes', 'schedules', 'internet', 'accounts', 'system'];
 const PAGE_TITLES = {
   dashboard: 'Inicio',
+  today: 'Hoy en vivo',
   attendance: 'Reporte de asistencia',
   excel: 'Importar Excel',
   recursos: 'Tardanzas',
@@ -2622,11 +2862,12 @@ function showPage(name) {
   if (name === 'internet') { loadServerInfo(); loadAdmsDevices(); }
   if (name === 'schedules') loadSchedulesPage();
   if (name === 'dashboard') loadDashboard();
+  if (name === 'today') initTodayPage();
   if (name === 'excel') loadExcelPage();
   if (name === 'more') applyNavPermissions();
   if (name === 'recursos') loadTardinessCalendar();
   if (name === 'accounts') loadAccountsPage();
-  if (name === 'system') loadSystemPage();
+  if (name === 'system') { loadSystemPage(); loadAutoBackup(); }
 }
 
 function renderModuleCheckboxes(containerId, prefix, selected = []) {
@@ -4827,11 +5068,17 @@ async function loadDevices() {
   } catch (e) { el.innerHTML = `<div class="empty">Error: ${escapeHtml(e.message)}</div>`; }
 }
 
+// ════════ v2.12 — Sincronización con barra de progreso ════════
+let syncJob = null;
+let syncPollTimer = null;
+let syncRaf = null;
+const syncSeen = {}; // id -> { stage, t } (momento en que el cliente vio la etapa)
+
 function setSyncBusy(busy, id) {
   const allBtn = document.getElementById('sync-all-btn');
   if (allBtn) {
     allBtn.disabled = busy;
-    allBtn.textContent = busy ? '🔄 Sincronizando...' : '🔄 Sincronizar todos';
+    allBtn.textContent = busy ? 'Sincronizando…' : '🔄 Sincronizar todos';
   }
   const buttons = id
     ? [document.getElementById(`sync-btn-${id}`)]
@@ -4839,68 +5086,393 @@ function setSyncBusy(busy, id) {
   buttons.forEach(btn => {
     if (!btn) return;
     btn.disabled = busy;
-    btn.textContent = busy ? '🔄 Sincronizando...' : '🔄 Sincronizar';
+    if (!busy) btn.textContent = '🔄 Sincronizar';
+    else if (!/%$/.test(btn.textContent)) btn.textContent = 'En cola…';
   });
 }
 
-async function syncDevice(id) {
-  setSyncBusy(true, id);
-  toast('Conectando al reloj: leyendo usuarios y marcaciones...', 'success', 8000);
-  showDeviceSyncResult('Conectando al reloj biométrico. Los usuarios y las marcaciones nuevas se guardarán en la base local.', 'info');
+async function startSync(deviceId) {
+  if (syncJob && !syncJob.done) {
+    toast('Ya hay una sincronización en curso', 'success', 3000);
+    showSyncProgress();
+    return;
+  }
+  const el = document.getElementById('device-sync-result');
+  if (el) el.style.display = 'none';
+  setSyncBusy(true, deviceId || undefined);
   try {
-    const r = await api(`/api/devices/${id}/sync`, { method: 'POST' });
-    const already = Math.max(0, (r.records_fetched || 0) - (r.records_new || 0));
-    showDeviceSyncResult(
-      `<strong>Sincronización guardada en la base local.</strong><br>
-       Empleados leídos: <strong>${r.users ?? 0}</strong> ·
-       Marcaciones leídas: <strong>${r.records_fetched ?? 0}</strong> ·
-       Nuevas insertadas: <strong>${r.records_new ?? 0}</strong>
-       ${already ? ` · Ya estaban: <strong>${already}</strong>` : ''}<br>
-       En este reloj hay ahora <strong>${r.local_users ?? 0}</strong> empleados y
-       <strong>${Number(r.local_records || 0).toLocaleString('es-PE')}</strong> marcaciones locales.`,
-      'success'
-    );
-    toast(`✅ Guardado local: ${r.records_new} nuevas · ${r.users} empleados`, 'success', 6000);
-    loadStats();
-    loadUsers();
-    loadDevices();
+    const job = await api('/api/sync-jobs', { method: 'POST', body: JSON.stringify({ device_id: deviceId ?? null }) });
+    syncJob = { ...job, deviceId: deviceId ?? null };
+    Object.keys(syncSeen).forEach(k => delete syncSeen[k]);
+    showSyncProgress();
+    renderSyncProgress();
+    clearTimeout(syncPollTimer);
+    syncPollTimer = setTimeout(pollSyncJob, 600);
+    if (!syncRaf) syncRaf = requestAnimationFrame(animateSync);
   } catch (e) {
-    showDeviceSyncResult(`No se pudo sincronizar: ${escapeHtml(e.message)}`, 'error');
+    setSyncBusy(false, deviceId || undefined);
     toast(e.message, 'error', 7000);
-    loadDevices();
-  } finally {
-    setSyncBusy(false, id);
   }
 }
 
-async function syncAllDevices() {
+function syncDevice(id) { return startSync(id); }
+
+function syncAllDevices() {
   if (!confirm('¿Sincronizar todos los relojes alcanzables desde esta PC? Cada uno se conecta, lee usuarios y guarda marcaciones nuevas en la base local.')) return;
-  setSyncBusy(true);
-  toast('Sincronizando todos los relojes...', 'success', 8000);
-  showDeviceSyncResult('Sincronizando relojes uno por uno. Usuarios y marcaciones nuevas se guardan en la base local.', 'info');
+  return startSync(null);
+}
+
+async function pollSyncJob() {
+  if (!syncJob) return;
   try {
-    const r = await api('/api/devices/sync-all', { method: 'POST' });
-    const lines = (r.results || []).map(item => {
-      if (item.ok) {
-        return `• ${escapeHtml(item.name || 'Reloj')}: ${item.users} empleados, ${item.records_new} marcaciones nuevas`;
-      }
-      return `• ${escapeHtml(item.name || 'Reloj')}: error — ${escapeHtml(item.error || 'falló')}`;
-    });
-    showDeviceSyncResult(
-      `<strong>${r.synced} reloj(es) sincronizados</strong>${r.failed ? ` · ${r.failed} con error` : ''}.
-       ${r.users ?? 0} empleados · ${r.records_new ?? 0} marcaciones nuevas en la base local.
-       <div style="margin-top:8px">${lines.join('<br>')}</div>`,
-      r.failed ? 'warn' : 'success'
-    );
-    toast(`✅ ${r.synced} sincronizados · ${r.records_new || 0} registros nuevos`, r.failed ? 'error' : 'success', 7000);
-    loadStats();
-    loadUsers();
-    loadDevices();
+    const job = await api(`/api/sync-jobs/${syncJob.id}`);
+    syncJob = { ...job, deviceId: syncJob.deviceId };
   } catch (e) {
-    showDeviceSyncResult(`No se pudo sincronizar: ${escapeHtml(e.message)}`, 'error');
+    syncJob.done = true;
+    syncJob.lost = e.message;
+  }
+  if (syncJob.done) {
+    finishSync();
+    return;
+  }
+  renderSyncProgress();
+  syncPollTimer = setTimeout(pollSyncJob, 700);
+}
+
+// Avance visual suave dentro de cada etapa (el reloj no informa el avance exacto).
+function syncItemPct(item) {
+  if (item.state === 'ok' || item.state === 'error') return 100;
+  if (item.state !== 'running') return 0;
+  const seen = syncSeen[item.id];
+  const now = performance.now();
+  if (!seen || seen.stage !== item.stage) syncSeen[item.id] = { stage: item.stage, t: now };
+  const secs = (now - syncSeen[item.id].t) / 1000;
+  let tau = 4;
+  if (item.pct >= 32 && item.pct < 84) tau = item.expected_records ? Math.max(4, item.expected_records / 2500) : 14;
+  const span = Math.max(0, (item.pct_next || item.pct) - item.pct);
+  return item.pct + span * 0.95 * (1 - Math.exp(-secs / tau));
+}
+
+function syncOverallPct() {
+  if (!syncJob || !syncJob.devices?.length) return 0;
+  if (syncJob.done) return 100;
+  return syncJob.devices.reduce((a, d) => a + syncItemPct(d), 0) / syncJob.devices.length;
+}
+
+function animateSync() {
+  syncRaf = null;
+  if (!syncJob) return;
+  const pct = syncOverallPct();
+  const bar = document.getElementById('sp-bar');
+  const pctEl = document.getElementById('sp-pct');
+  if (bar) bar.style.width = `${pct.toFixed(1)}%`;
+  if (pctEl) pctEl.textContent = `${Math.floor(pct)}%`;
+  const g = document.getElementById('global-sync-bar');
+  if (g) { g.hidden = !!syncJob.done; g.firstElementChild.style.width = `${pct.toFixed(1)}%`; }
+  (syncJob.devices || []).forEach(d => {
+    const p = syncItemPct(d);
+    const mini = document.getElementById(`sp-mini-${d.id}`);
+    if (mini) mini.style.width = `${p.toFixed(1)}%`;
+    const btn = document.getElementById(`sync-btn-${d.id}`);
+    if (btn && d.state === 'running') btn.textContent = `${Math.floor(p)}%`;
+    else if (btn && (d.state === 'ok' || d.state === 'error')) btn.textContent = d.state === 'ok' ? '✓ Listo' : '✕ Error';
+  });
+  if (!syncJob.done) syncRaf = requestAnimationFrame(animateSync);
+}
+
+const SYNC_ICON = {
+  pending: '<span class="sp-ico pending" title="En espera"></span>',
+  running: '<span class="sp-ico running" title="Sincronizando"></span>',
+  ok: '<span class="sp-ico ok" title="Listo">✓</span>',
+  error: '<span class="sp-ico err" title="Error">!</span>',
+};
+
+function renderSyncProgress() {
+  if (!syncJob) return;
+  const list = document.getElementById('sp-list');
+  const items = syncJob.devices || [];
+  const doneN = items.filter(d => d.state === 'ok' || d.state === 'error').length;
+  const cur = items.find(d => d.state === 'running');
+  document.getElementById('sp-title').textContent = syncJob.done
+    ? 'Sincronización terminada'
+    : (items.length === 1 ? `Sincronizando ${items[0].name}` : `Sincronizando relojes · ${doneN} de ${items.length}`);
+  document.getElementById('sp-sub').textContent = syncJob.done
+    ? `Duró ${Math.round(syncJob.elapsed || 0)} s`
+    : (cur ? `${cur.name}: ${cur.stage}` : 'Preparando…');
+  if (list) {
+    list.innerHTML = items.map(d => {
+      let detail = escapeHtml(d.stage || '');
+      if (d.state === 'ok') detail = `<strong>${Number(d.records_new || 0).toLocaleString('es-PE')}</strong> nuevas · ${Number(d.records_fetched || 0).toLocaleString('es-PE')} leídas · ${d.users || 0} empleados`;
+      if (d.state === 'error') detail = `<span class="sp-err">${escapeHtml(d.error || 'No se pudo conectar')}</span>`;
+      return `<div class="sp-row ${d.state}">
+        ${SYNC_ICON[d.state] || SYNC_ICON.pending}
+        <div class="sp-name"><strong>${escapeHtml(d.name)}</strong><span>${escapeHtml([d.sede, d.ip].filter(Boolean).join(' · '))}</span></div>
+        <div class="sp-detail">${detail}<div class="pbar mini"><div class="pbar-fill" id="sp-mini-${d.id}" style="width:${syncItemPct(d).toFixed(1)}%"></div></div></div>
+      </div>`;
+    }).join('');
+  }
+  const card = document.getElementById('sync-progress');
+  if (card) card.classList.toggle('done', !!syncJob.done);
+}
+
+function showSyncProgress() {
+  const card = document.getElementById('sync-progress');
+  if (card) card.hidden = false;
+  document.getElementById('sp-foot').hidden = true;
+}
+
+function hideSyncProgress() {
+  const card = document.getElementById('sync-progress');
+  if (card) card.hidden = true;
+}
+
+function finishSync() {
+  const job = syncJob;
+  renderSyncProgress();
+  animateSync();
+  setSyncBusy(false);
+  const g = document.getElementById('global-sync-bar');
+  if (g) g.hidden = true;
+  const s = job.summary || { synced: 0, failed: 0, records_new: 0, users: 0 };
+  const foot = document.getElementById('sp-foot');
+  document.getElementById('sp-summary').innerHTML = job.lost
+    ? `Se perdió el contacto con el servidor: ${escapeHtml(job.lost)}`
+    : `<strong>${s.synced}</strong> sincronizado${s.synced === 1 ? '' : 's'}${s.failed ? ` · <span class="sp-err">${s.failed} con error</span>` : ''} · <strong>${Number(s.records_new || 0).toLocaleString('es-PE')}</strong> marcaciones nuevas`;
+  foot.hidden = false;
+  if (!job.lost) toast(`${s.synced} sincronizado${s.synced === 1 ? '' : 's'} · ${s.records_new || 0} marcaciones nuevas`, s.failed ? 'error' : 'success', 6000);
+  loadStats();
+  loadUsers();
+  loadDevices();
+  refreshNavBadges();
+  const active = document.querySelector('.page.active');
+  if (active?.id === 'page-today') loadToday(true);
+}
+
+// ════════ v2.12 — Panel «Hoy en vivo» ════════
+let todayData = null;
+let todayTab = 'present';
+let todaySedesLoaded = false;
+
+function isoLocalDate(d = new Date()) {
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+async function initTodayPage() {
+  const dateEl = document.getElementById('today-date');
+  if (!dateEl.value) dateEl.value = isoLocalDate();
+  if (!todaySedesLoaded) {
+    try {
+      const sedes = await api('/api/sedes');
+      const sel = document.getElementById('today-sede');
+      sel.innerHTML = '<option value="">Todas las sedes</option>' + sedes.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+      todaySedesLoaded = true;
+    } catch (e) { /* el filtro es opcional */ }
+  }
+  loadToday();
+}
+
+async function loadToday(silent) {
+  const date = document.getElementById('today-date').value || isoLocalDate();
+  const sede = document.getElementById('today-sede').value;
+  const qs = new URLSearchParams({ date });
+  if (sede) qs.set('sede_id', sede);
+  if (!silent) document.getElementById('today-sedes').classList.add('loading');
+  try {
+    todayData = await api(`/api/today?${qs}`);
+    renderToday();
+  } catch (e) {
+    if (!silent) toast(e.message, 'error');
+  } finally {
+    document.getElementById('today-sedes').classList.remove('loading');
+  }
+}
+
+function renderToday() {
+  const d = todayData;
+  if (!d) return;
+  const t = d.totals;
+  const pct = t.pct ?? 0;
+  document.getElementById('tk-ring').style.setProperty('--p', pct);
+  document.getElementById('tk-pct').textContent = t.pct == null ? '—' : `${pct}%`;
+  document.getElementById('tk-expected').textContent = `${t.present} de ${t.expected} esperados`;
+  document.getElementById('tk-present').textContent = t.present;
+  document.getElementById('tk-late').textContent = t.late;
+  document.getElementById('tk-missing').textContent = t.missing;
+  document.getElementById('tk-justified').textContent = t.justified;
+  const dateLabel = new Date(`${d.date}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
+  document.getElementById('today-sub').textContent = d.is_today
+    ? `Hoy, ${dateLabel}. Se actualiza solo cada minuto.`
+    : `Mostrando ${dateLabel}.`;
+  document.getElementById('today-updated').textContent = `Actualizado ${d.generated_at.slice(11, 16)}`;
+
+  const box = document.getElementById('today-sedes');
+  if (!d.sedes.length) {
+    box.innerHTML = '<div class="empty">Sin datos para esta fecha.</div>';
+  } else {
+    box.innerHTML = d.sedes.map(s => {
+      const exp = s.expected || 0;
+      const w = v => exp ? (100 * v / exp).toFixed(1) : 0;
+      const punctual = Math.max(0, s.present - s.late);
+      const warn = !s.laborable
+        ? `<span class="ts-tag">${escapeHtml(s.day_label || 'No laborable')}</span>`
+        : (!s.fresh && d.is_today ? `<span class="ts-tag warn" title="Las marcaciones de hoy aún no llegan a SATEC">Reloj sin sincronizar hoy</span>` : '');
+      return `<button type="button" class="ts-row" onclick="filterTodaySede(${s.sede_id ?? ''})">
+        <div class="ts-top"><strong>${escapeHtml(s.sede)}</strong>${warn}<span class="ts-num">${s.present}<small>/${exp}</small></span></div>
+        <div class="ts-bar" title="${punctual} puntuales · ${s.late} tarde · ${s.missing} sin marcar">
+          <i class="p" style="width:${w(punctual)}%"></i><i class="l" style="width:${w(s.late)}%"></i><i class="m" style="width:${w(s.missing)}%"></i>
+        </div>
+        <div class="ts-meta"><span>${s.late} tarde · ${s.missing} sin marcar${s.justified ? ` · ${s.justified} justificados` : ''}</span><span>${s.entry_time ? `Entrada ${escapeHtml(s.entry_time)}` : ''}${s.last_sync ? ` · Sync ${escapeHtml(timeAgo(s.last_sync).toLowerCase())}` : ''}</span></div>
+      </button>`;
+    }).join('');
+  }
+  renderTodayPeople();
+}
+
+function filterTodaySede(id) {
+  const sel = document.getElementById('today-sede');
+  sel.value = sel.value === String(id) ? '' : String(id ?? '');
+  loadToday();
+}
+
+function setTodayTab(tab) {
+  todayTab = tab;
+  document.querySelectorAll('#today-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  renderTodayPeople();
+}
+
+function personInitials(name) {
+  return String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+}
+
+function renderTodayPeople() {
+  const box = document.getElementById('today-people');
+  const d = todayData;
+  if (!box || !d) return;
+  const q = (document.getElementById('today-search').value || '').trim().toLowerCase();
+  let rows = todayTab === 'present' ? d.present
+    : todayTab === 'late' ? d.present.filter(p => p.state === 'tarde').sort((a, b) => b.late_minutes - a.late_minutes)
+    : todayTab === 'missing' ? d.missing : d.justified;
+  if (q) rows = rows.filter(p => `${p.name} ${p.dni} ${p.user_id}`.toLowerCase().includes(q));
+  const counts = { present: d.present.length, late: d.totals.late, missing: d.missing.length, justified: d.justified.length };
+  document.querySelectorAll('#today-tabs button').forEach(b => {
+    b.innerHTML = `${{ present: 'Presentes', late: 'Tarde', missing: 'Sin marcar', justified: 'Justificados' }[b.dataset.tab]} <span>${counts[b.dataset.tab]}</span>`;
+  });
+  if (!rows.length) {
+    const msg = { present: 'Nadie ha marcado todavía.', late: 'Sin tardanzas. 🎉', missing: 'Todo el personal activo ya marcó.', justified: 'No hay permisos ni licencias para este día.' }[todayTab];
+    box.innerHTML = `<div class="empty">${q ? 'Sin coincidencias.' : msg}</div>`;
+    return;
+  }
+  const max = 400;
+  box.innerHTML = rows.slice(0, max).map(p => {
+    let right = '';
+    if (todayTab === 'present' || todayTab === 'late') {
+      right = `<span class="tp-time">${escapeHtml(p.first)}</span>` + (p.state === 'tarde'
+        ? `<span class="tp-badge late">+${p.late_minutes} min</span>`
+        : '<span class="tp-badge ok">Puntual</span>');
+    } else if (todayTab === 'missing') {
+      right = `<span class="tp-last">Última marca ${escapeHtml(p.last_seen ? p.last_seen.slice(8, 10) + '/' + p.last_seen.slice(5, 7) : '—')}</span>`;
+    } else {
+      right = `<span class="tp-badge info">${escapeHtml(p.kind || 'Permiso')}</span>`;
+    }
+    return `<div class="tp-row">
+      <span class="tp-av ${todayTab}">${escapeHtml(personInitials(p.name))}</span>
+      <div class="tp-name"><strong>${escapeHtml(p.name)}</strong><span>${escapeHtml(p.dni)} · ${escapeHtml(p.sede)}${p.reason ? ' · ' + escapeHtml(p.reason) : ''}</span></div>
+      <div class="tp-right">${right}</div>
+    </div>`;
+  }).join('') + (rows.length > max ? `<div class="empty">Y ${rows.length - max} más… usa el buscador.</div>` : '');
+}
+
+// ════════ v2.12 — Respaldo automático ════════
+function abBytes(n) {
+  n = Number(n || 0);
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
+  if (n < 1024 * 1024 * 1024) return `${(n / 1048576).toFixed(1)} MB`;
+  return `${(n / 1073741824).toFixed(2)} GB`;
+}
+
+async function loadAutoBackup() {
+  const card = document.getElementById('autobak-card');
+  if (!card) return;
+  const hourSel = document.getElementById('ab-hour');
+  if (!hourSel.options.length) {
+    hourSel.innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${String(h).padStart(2, '0')}:00</option>`).join('');
+  }
+  let st;
+  try {
+    st = await api('/api/backup/auto');
+  } catch (e) {
+    card.hidden = true;
+    return;
+  }
+  card.hidden = false;
+  document.getElementById('ab-enabled').checked = !!st.enabled;
+  const keepSel = document.getElementById('ab-keep');
+  if (![...keepSel.options].some(o => Number(o.value) === st.keep)) keepSel.insertAdjacentHTML('beforeend', `<option value="${st.keep}">Últimos ${st.keep} días</option>`);
+  keepSel.value = String(st.keep);
+  hourSel.value = String(st.hour || 0);
+  const folderEl = document.getElementById('ab-folder');
+  if (document.activeElement !== folderEl) folderEl.value = st.folder || '';
+  folderEl.placeholder = st.folder_default;
+  const status = document.getElementById('ab-status');
+  const last = st.last_at ? `Último respaldo: <strong>${escapeHtml(st.last_at)}</strong>` : 'Aún no hay respaldos automáticos';
+  status.innerHTML = `<span class="ab-dot ${st.enabled ? (st.last_error && !st.today_done ? 'err' : 'on') : 'off'}"></span>`
+    + (st.enabled ? `Activo · todos los días · ${last}` : `Pausado · ${last}`)
+    + `<br><span class="ab-muted">${st.count} respaldo${st.count === 1 ? '' : 's'} · ${abBytes(st.total_bytes)} en ${escapeHtml(st.folder_effective)}</span>`
+    + (st.last_error && !st.today_done ? `<br><span class="sp-err">Último error: ${escapeHtml(st.last_error)}</span>` : '');
+  const list = document.getElementById('ab-list');
+  const desktop = !!(window.pywebview && window.pywebview.api);
+  list.innerHTML = (st.backups || []).slice(0, 5).map(b => `
+    <div class="ab-item">
+      <span class="ab-file">ZIP</span>
+      <div><strong>${escapeHtml(b.created_at)}</strong><span>${abBytes(b.size_bytes)}</span></div>
+      ${desktop ? `<button class="btn btn-outline btn-sm" type="button" data-path="${escapeHtml(b.path)}" onclick="openExportedFile(this.dataset.path, true)">Ver</button>` : ''}
+      <button class="btn btn-outline btn-sm" type="button" data-path="${escapeHtml(b.path)}" onclick="restoreAutoBackup(this.dataset.path)">Restaurar</button>
+    </div>`).join('') + (st.count > 5 ? `<div class="ab-more">y ${st.count - 5} más en la carpeta</div>` : '');
+}
+
+async function saveAutoBackup(changes) {
+  try {
+    await api('/api/backup/auto', { method: 'PUT', body: JSON.stringify(changes) });
+    toast('Respaldo automático actualizado', 'success', 2500);
+  } catch (e) {
+    toast(e.message, 'error', 6000);
+  }
+  loadAutoBackup();
+}
+
+function saveAutoBackupFolder() {
+  saveAutoBackup({ folder: document.getElementById('ab-folder').value.trim() });
+}
+
+async function runAutoBackupNow() {
+  const btn = document.getElementById('ab-run');
+  btn.disabled = true;
+  btn.textContent = 'Respaldando…';
+  try {
+    const r = await api('/api/backup/auto/run', { method: 'POST' });
+    toast(`Respaldo creado · ${abBytes(r.size_bytes)}`, 'success', 4000);
+  } catch (e) {
     toast(e.message, 'error', 7000);
   } finally {
-    setSyncBusy(false);
+    btn.disabled = false;
+    btn.textContent = 'Respaldar ahora';
+    loadAutoBackup();
+  }
+}
+
+async function restoreAutoBackup(path) {
+  const name = path.split(/[\\/]/).pop();
+  if (!confirm(`¿Restaurar el respaldo ${name}?\n\nSe reemplazarán los datos actuales por los de ese día. Antes se guardará un respaldo de los datos actuales.`)) return;
+  try {
+    await api('/api/backup/auto/run?before_restore=true', { method: 'POST' });
+    const r = await api('/api/backup/restore-from', { method: 'POST', body: JSON.stringify({ path }) });
+    toast(r.message || 'Base restaurada', 'success', 6000);
+    loadSystemPage();
+    loadAutoBackup();
+    loadStats();
+  } catch (e) {
+    toast(e.message, 'error', 8000);
   }
 }
 
@@ -6232,6 +6804,7 @@ setInterval(() => {
   const active = document.querySelector('.page.active');
   if (active?.id === 'page-internet') loadAdmsDevices();
   if (active?.id === 'page-dashboard') loadDashboard();
+  if (active?.id === 'page-today' && !document.hidden) loadToday(true);
 }, 60000);
 </script>
 </body>

@@ -2015,3 +2015,202 @@ def get_device_by_ip(ip: str):
     with get_conn() as conn:
         row = conn.execute("SELECT * FROM devices WHERE ip=? ORDER BY id DESC LIMIT 1", (ip,)).fetchone()
         return dict(row) if row else None
+
+def get_today_panel(day: str, sede_id=None, active_days: int = 30) -> dict:
+    """Panel «Hoy»: quién marcó, quién llegó tarde y quién aún no marca, por sede.
+
+    «Personal activo» = quien marcó al menos una vez en los últimos `active_days`
+    días; así no se cuentan como faltas los usuarios antiguos que siguen en el reloj.
+    """
+    from datetime import timedelta
+
+    from . import calendar_rules as cr
+
+    day = (day or datetime.now().strftime("%Y-%m-%d"))[:10]
+    since = (datetime.strptime(day, "%Y-%m-%d") - timedelta(days=active_days)).strftime("%Y-%m-%d")
+    device_map = get_device_serial_map()
+    sede_names = {s["id"]: s["name"] for s in get_sedes()}
+    schedules = get_schedules_by_sede_id()
+    global_dates, by_sede = get_holiday_dates_lookup()
+    holiday_names = get_holiday_names()
+    absences = get_absences_lookup(day, day)
+    profiles = get_employee_profiles_map()
+
+    def sede_of(serial):
+        info = device_map.get(serial or "") or {}
+        return info.get("sede_id"), info.get("sede_name")
+
+    with get_conn() as conn:
+        punches = conn.execute(
+            """SELECT user_id, device_serial, MIN(timestamp) AS first, MAX(timestamp) AS last,
+                      COUNT(*) AS n, MAX(user_name) AS user_name
+               FROM attendance WHERE timestamp >= ? AND timestamp <= ?
+               GROUP BY user_id, device_serial""",
+            (day, day + " 23:59:59"),
+        ).fetchall()
+        active = conn.execute(
+            """SELECT user_id, device_serial, MAX(timestamp) AS last_seen, MAX(user_name) AS user_name
+               FROM attendance WHERE timestamp >= ? AND timestamp < ?
+               GROUP BY user_id, device_serial""",
+            (since, day),
+        ).fetchall()
+        names = {}
+        for r in conn.execute("SELECT user_id, device_serial, name FROM users_cache").fetchall():
+            if r["name"]:
+                names[(str(r["user_id"]), r["device_serial"])] = r["name"]
+                names.setdefault((str(r["user_id"]), None), r["name"])
+        devices = conn.execute("SELECT id, name, serial, sede_id, last_sync_at FROM devices").fetchall()
+
+    def display_name(uid, serial, fallback=None):
+        prof = profiles.get(str(uid)) or {}
+        return (
+            prof.get("display_name")
+            or names.get((str(uid), serial))
+            or names.get((str(uid), None))
+            or fallback
+            or f"ID {uid}"
+        )
+
+    late_by_key: dict[str, dict] = {}
+    try:
+        report = get_tardiness_report(day, day, sede_id)
+        for d in report.get("details") or []:
+            late_by_key[f"{d.get('user_id')}::{d.get('device_serial')}"] = d
+    except Exception:
+        report = {}
+
+    def wanted(sid):
+        return sede_id is None or (sid is not None and int(sid) == int(sede_id))
+
+    present: dict[str, dict] = {}
+    for r in punches:
+        sid, sname = sede_of(r["device_serial"])
+        if not wanted(sid):
+            continue
+        uid = str(r["user_id"])
+        det = late_by_key.get(f"{uid}::{r['device_serial']}") or {}
+        late = int(det.get("tardanza_minutos") or 0)
+        row = {
+            "user_id": uid,
+            "dni": (profiles.get(uid) or {}).get("dni") or uid,
+            "name": display_name(uid, r["device_serial"], r["user_name"]),
+            "sede_id": sid,
+            "sede": sname or "Sin sede",
+            "first": (r["first"] or "")[11:16],
+            "last": (r["last"] or "")[11:16],
+            "punches": int(r["n"] or 0),
+            "late_minutes": late,
+            "expected": det.get("hora_esperada"),
+            "state": "tarde" if late > 0 else "puntual",
+        }
+        prev = present.get(uid)
+        if not prev or row["first"] < prev["first"]:
+            if prev:
+                row["punches"] += prev["punches"]
+            present[uid] = row
+        else:
+            prev["punches"] += row["punches"]
+
+    day_info: dict = {}
+
+    def classify(sid):
+        if sid not in day_info:
+            day_info[sid] = cr.classify_day(
+                day,
+                schedules.get(sid),
+                set(global_dates) | by_sede.get(sid, set()),
+                holiday_names,
+            )
+        return day_info[sid]
+
+    missing: dict[str, dict] = {}
+    justified: dict[str, dict] = {}
+    for r in active:
+        uid = str(r["user_id"])
+        if uid in present or uid in missing or uid in justified:
+            continue
+        sid, sname = sede_of(r["device_serial"])
+        if not wanted(sid):
+            continue
+        info = classify(sid)
+        if not info.get("laborable"):
+            continue
+        row = {
+            "user_id": uid,
+            "dni": (profiles.get(uid) or {}).get("dni") or uid,
+            "name": display_name(uid, r["device_serial"], r["user_name"]),
+            "sede_id": sid,
+            "sede": sname or "Sin sede",
+            "last_seen": (r["last_seen"] or "")[:16],
+        }
+        absence = absences.get((uid, day))
+        if absence:
+            row["kind"] = absence.get("kind") or "permiso"
+            row["reason"] = absence.get("reason") or ""
+            justified[uid] = row
+        else:
+            missing[uid] = row
+
+    sedes: dict = {}
+
+    def bucket(sid, sname):
+        key = sid or 0
+        if key not in sedes:
+            info = classify(sid)
+            sched = schedules.get(sid) or {}
+            sedes[key] = {
+                "sede_id": sid,
+                "sede": sname or sede_names.get(sid) or "Sin sede",
+                "present": 0, "late": 0, "missing": 0, "justified": 0,
+                "laborable": bool(info.get("laborable")),
+                "day_label": info.get("etiqueta"),
+                "entry_time": sched.get("entry_time"),
+                "last_sync": None,
+            }
+        return sedes[key]
+
+    for row in present.values():
+        b = bucket(row["sede_id"], row["sede"])
+        b["present"] += 1
+        if row["state"] == "tarde":
+            b["late"] += 1
+    for row in missing.values():
+        bucket(row["sede_id"], row["sede"])["missing"] += 1
+    for row in justified.values():
+        bucket(row["sede_id"], row["sede"])["justified"] += 1
+    for dev in devices:
+        sid = dev["sede_id"]
+        if not wanted(sid):
+            continue
+        if (sid or 0) in sedes or sede_id is not None:
+            b = bucket(sid, sede_names.get(sid))
+            if dev["last_sync_at"] and (not b["last_sync"] or dev["last_sync_at"] > b["last_sync"]):
+                b["last_sync"] = dev["last_sync_at"]
+
+    for b in sedes.values():
+        expected = b["present"] + b["missing"]
+        b["expected"] = expected
+        b["pct"] = round(100 * b["present"] / expected) if expected else None
+        b["fresh"] = bool(b["present"]) or bool(b["last_sync"] and str(b["last_sync"])[:10] >= day)
+
+    present_list = sorted(present.values(), key=lambda x: x["first"], reverse=True)
+    missing_list = sorted(missing.values(), key=lambda x: (x["sede"], x["name"]))
+    totals = {
+        "present": len(present_list),
+        "late": sum(1 for p in present_list if p["state"] == "tarde"),
+        "missing": len(missing_list),
+        "justified": len(justified),
+    }
+    totals["expected"] = totals["present"] + totals["missing"]
+    totals["pct"] = round(100 * totals["present"] / totals["expected"]) if totals["expected"] else None
+    return {
+        "date": day,
+        "is_today": day == datetime.now().strftime("%Y-%m-%d"),
+        "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "active_days": active_days,
+        "totals": totals,
+        "sedes": sorted(sedes.values(), key=lambda s: s["sede"] or ""),
+        "present": present_list,
+        "missing": missing_list,
+        "justified": sorted(justified.values(), key=lambda x: x["name"]),
+    }

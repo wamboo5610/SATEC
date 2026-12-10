@@ -95,7 +95,7 @@ def pick_port() -> tuple[int, bool]:
     return PREFERRED_PORT, False
 
 
-def wait_ready(port: int, timeout: float = 20.0, thread: threading.Thread | None = None) -> bool:
+def wait_ready(port: int, timeout: float = 20.0, thread: threading.Thread | None = None, on_wait=None) -> bool:
     deadline = time.time() + timeout
     url = f"http://127.0.0.1:{port}/api/auth/status"
     started = time.time()
@@ -108,7 +108,13 @@ def wait_ready(port: int, timeout: float = 20.0, thread: threading.Thread | None
             with urllib.request.urlopen(url, timeout=0.7):
                 return True
         except Exception:
-            time.sleep(0.12)
+            if on_wait is None:
+                time.sleep(0.12)
+            else:
+                pause_until = time.time() + 0.12
+                while time.time() < pause_until:
+                    on_wait()
+                    time.sleep(0.016)
     return False
 
 
@@ -277,15 +283,15 @@ def main() -> int:
 
     splash = Splash()
     try:
-        splash.set_status("Buscando puerto local…")
+        splash.set_status("Preparando…")
         port, already = pick_port()
         os.environ["SATEC_PORT"] = str(port)
         if not already:
-            splash.set_status("Arrancando motor de asistencia…")
+            splash.set_status("Iniciando el motor local…")
             thread = threading.Thread(target=start_engine, args=(port,), daemon=True)
             thread.start()
-            splash.set_status("Esperando al panel de control…")
-            if not wait_ready(port, thread=thread):
+            splash.set_status("Cargando la base de datos…")
+            if not wait_ready(port, thread=thread, on_wait=splash.pump):
                 splash.close()
                 detail = ""
                 if ENGINE_ERROR:
@@ -299,10 +305,10 @@ def main() -> int:
                 )
                 return 1
         else:
-            splash.set_status("Conectando a la instancia que ya está abierta…")
-            time.sleep(0.35)
-        splash.set_status("Abriendo ventana de escritorio…")
-        time.sleep(0.2)
+            splash.set_status("Conectando con SATEC abierto…")
+            splash.hold(0.35)
+        splash.set_status("Abriendo SATEC…")
+        splash.hold(0.25)
         splash.close()
         return open_desktop(port)
     except Exception as exc:

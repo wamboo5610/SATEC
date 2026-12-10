@@ -27,6 +27,7 @@ from . import excel_import as xls
 from . import recursos_tardiness as recursos
 from . import offline_download as offdl
 from . import backup as bak
+from . import autobackup as autobak
 from . import updater as upd
 from . import shift_import as shimp
 from .paths import install_id, get_data_dir, IS_VERCEL, is_desktop, get_listen_port, assets_dir, get_reportes_dir
@@ -39,6 +40,7 @@ from .version import APP_NAME, APP_TITLE, APP_VERSION, AUTHOR
 async def lifespan(application: FastAPI):
     db.init_db()
     auth.init_auth()
+    autobak.start_scheduler()
     yield
 
 
@@ -1439,23 +1441,43 @@ def device_info(device_id: int):
     return result["info"]
 
 
-def _pull_device_live(device_id: int) -> dict:
+def _pull_device_live(device_id: int, progress=None) -> dict:
+    def step(stage: str, pct: int, nxt: int, **extra):
+        if progress:
+            try:
+                progress(stage, pct, nxt, **extra)
+            except Exception:
+                pass
+
     device = db.get_device(device_id)
     if not device:
         raise HTTPException(404, "Dispositivo no encontrado")
     conn = None
     try:
+        step("Conectando con el reloj…", 2, 14)
         _, conn = zk.connect_device(
             device["ip"], device["port"], device["password"], timeout=20
         )
         zk.safe_disable(conn)
+        step("Leyendo datos del equipo…", 14, 20)
         info = zk.get_device_info(conn)
         serial = zk.resolve_serial(info, device.get("serial"))
         if serial:
             db.update_device(device_id, serial=serial)
+        expected = None
+        try:
+            expected = int((info or {}).get("records_count") or 0) or None
+        except (TypeError, ValueError):
+            expected = None
+        step("Descargando empleados…", 20, 32)
         users = zk.fetch_users(conn)
         db.upsert_users(users, serial)
+        step(
+            f"Descargando {expected:,} marcaciones…".replace(",", " ") if expected else "Descargando marcaciones…",
+            32, 84, expected=expected,
+        )
         records = zk.fetch_attendance(conn, serial)
+        step(f"Guardando {len(records):,} marcaciones…".replace(",", " "), 84, 98)
         name_map = {u["user_id"]: u["name"] for u in users if u.get("user_id")}
         for r in records:
             r["user_name"] = name_map.get(r["user_id"]) or r.get("user_name")
@@ -1566,6 +1588,196 @@ def sync_all_devices():
 @app.post("/api/devices/{device_id}/sync")
 def sync_from_device(device_id: int):
     return _sync_payload(_pull_device_live(device_id))
+
+
+# ── Sincronización en segundo plano con progreso ─────────────────────────────
+import threading as _threading
+import uuid as _uuid
+
+_SYNC_JOBS: dict[str, dict] = {}
+_SYNC_LOCK = _threading.Lock()
+
+
+class SyncJobRequest(BaseModel):
+    device_id: int | None = None
+
+
+def _syncable_devices(device_id: int | None) -> list[dict]:
+    if device_id is not None:
+        device = db.get_device(device_id)
+        if not device:
+            raise HTTPException(404, "Dispositivo no encontrado")
+        return [device]
+    out = []
+    for device in db.get_devices():
+        if (device.get("mode") or "direct") == "excel":
+            continue
+        ip = (device.get("ip") or "").strip()
+        if not ip or ip.lower() == "importado":
+            continue
+        out.append(device)
+    return out
+
+
+def _job_public(job: dict) -> dict:
+    items = job["devices"]
+    n = len(items) or 1
+    overall = sum(d["pct"] for d in items) / n
+    overall_next = sum(d["pct_next"] for d in items) / n
+    return {
+        "id": job["id"],
+        "done": job["done"],
+        "started_at": job["started_at"],
+        "elapsed": round(datetime.now().timestamp() - job["t0"], 1),
+        "pct": round(overall, 1),
+        "pct_next": round(overall_next, 1),
+        "current": job.get("current"),
+        "devices": items,
+        "summary": job.get("summary"),
+    }
+
+
+def _run_sync_job(job: dict) -> None:
+    for item in job["devices"]:
+        job["current"] = item["id"]
+        item["state"] = "running"
+        item["stage_t0"] = datetime.now().timestamp()
+
+        def progress(stage, pct, nxt, expected=None, _item=item):
+            _item.update(stage=stage, pct=pct, pct_next=nxt, stage_t0=datetime.now().timestamp())
+            if expected:
+                _item["expected_records"] = expected
+
+        try:
+            payload = _sync_payload(_pull_device_live(item["id"], progress=progress))
+            item.update(
+                state="ok", pct=100, pct_next=100, stage="Listo",
+                records_new=int(payload.get("records_new") or 0),
+                records_fetched=int(payload.get("records_fetched") or 0),
+                users=int(payload.get("users") or 0),
+                message=payload.get("message"),
+            )
+        except HTTPException as e:
+            item.update(state="error", pct=100, pct_next=100, stage="Error", error=str(e.detail))
+        except Exception as e:  # noqa: BLE001
+            item.update(state="error", pct=100, pct_next=100, stage="Error", error=str(e))
+    ok = [d for d in job["devices"] if d["state"] == "ok"]
+    job["summary"] = {
+        "synced": len(ok),
+        "failed": len(job["devices"]) - len(ok),
+        "records_new": sum(d.get("records_new", 0) for d in ok),
+        "records_fetched": sum(d.get("records_fetched", 0) for d in ok),
+        "users": sum(d.get("users", 0) for d in ok),
+    }
+    job["current"] = None
+    job["done"] = True
+    job["finished_at"] = datetime.now().timestamp()
+
+
+@app.post("/api/sync-jobs")
+def start_sync_job(data: SyncJobRequest):
+    devices = _syncable_devices(data.device_id)
+    if not devices:
+        raise HTTPException(400, "No hay relojes con conexión directa para sincronizar")
+    with _SYNC_LOCK:
+        now = datetime.now().timestamp()
+        for jid, old in list(_SYNC_JOBS.items()):
+            if old["done"] and now - old.get("finished_at", now) > 600:
+                _SYNC_JOBS.pop(jid, None)
+        busy = {d["id"] for j in _SYNC_JOBS.values() if not j["done"] for d in j["devices"]}
+        clash = [d for d in devices if d["id"] in busy]
+        if clash:
+            running = next(j for j in _SYNC_JOBS.values() if not j["done"] and any(d["id"] in busy for d in j["devices"]))
+            return {**_job_public(running), "already_running": True}
+        job = {
+            "id": _uuid.uuid4().hex[:12],
+            "done": False,
+            "t0": now,
+            "started_at": datetime.now().strftime("%H:%M:%S"),
+            "devices": [
+                {
+                    "id": d["id"], "name": d.get("name") or f"Reloj {d['id']}",
+                    "sede": d.get("sede_name") or "", "ip": d.get("ip"),
+                    "state": "pending", "stage": "En espera", "pct": 0, "pct_next": 0,
+                }
+                for d in devices
+            ],
+        }
+        _SYNC_JOBS[job["id"]] = job
+    _threading.Thread(target=_run_sync_job, args=(job,), daemon=True, name=f"sync-{job['id']}").start()
+    return _job_public(job)
+
+
+@app.get("/api/sync-jobs/{job_id}")
+def sync_job_status(job_id: str):
+    job = _SYNC_JOBS.get(job_id)
+    if not job:
+        raise HTTPException(404, "Sincronización no encontrada")
+    return _job_public(job)
+
+
+# ── Panel «Hoy» ──────────────────────────────────────────────────────────────
+@app.get("/api/today")
+def today_panel(date: str | None = None, sede_id: int | None = None):
+    if date:
+        try:
+            datetime.strptime(date[:10], "%Y-%m-%d")
+        except ValueError:
+            raise HTTPException(400, "Fecha inválida")
+    return db.get_today_panel(date, sede_id)
+
+
+# ── Respaldo automático ──────────────────────────────────────────────────────
+class AutoBackupSettings(BaseModel):
+    enabled: bool | None = None
+    keep: int | None = None
+    hour: int | None = None
+    folder: str | None = None
+
+
+@app.get("/api/backup/auto")
+def auto_backup_status(request: Request):
+    if not auth.is_admin(request):
+        raise HTTPException(403, "Solo administradores")
+    return autobak.status()
+
+
+@app.put("/api/backup/auto")
+def auto_backup_update(data: AutoBackupSettings, request: Request):
+    if not auth.is_admin(request):
+        raise HTTPException(403, "Solo administradores")
+    changes = data.model_dump(exclude_none=True)
+    if "folder" in changes:
+        folder = changes["folder"].strip()
+        if folder:
+            path = Path(folder).expanduser()
+            if not path.is_absolute():
+                raise HTTPException(400, "Usa una ruta completa, por ejemplo C:\\Respaldos\\SATEC")
+            try:
+                path.mkdir(parents=True, exist_ok=True)
+                probe = path / ".satec_write_test"
+                probe.write_text("ok", encoding="utf-8")
+                probe.unlink()
+            except OSError as e:
+                raise HTTPException(400, f"No se puede escribir en esa carpeta: {e}")
+        changes["folder"] = folder
+    if "keep" in changes and not 3 <= int(changes["keep"]) <= 365:
+        raise HTTPException(400, "Conserva entre 3 y 365 respaldos")
+    if "hour" in changes and not 0 <= int(changes["hour"]) <= 23:
+        raise HTTPException(400, "Hora inválida")
+    autobak.save_settings(changes)
+    return autobak.status()
+
+
+@app.post("/api/backup/auto/run")
+def auto_backup_run(request: Request, before_restore: bool = False):
+    if not auth.is_admin(request):
+        raise HTTPException(403, "Solo administradores")
+    try:
+        result = autobak.run_backup("antes de restaurar" if before_restore else "manual", prune=not before_restore)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(400, f"No se pudo crear el respaldo: {e}")
+    return {**result, "status": autobak.status()}
 
 
 @app.post("/api/devices/{device_id}/sync-time")

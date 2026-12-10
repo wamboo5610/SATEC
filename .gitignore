@@ -44,3 +44,6 @@ pyproject.toml
 .python-version
 
 .claude/
+
+# Respaldos automáticos
+RESPALDOS/
