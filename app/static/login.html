@@ -4,456 +4,216 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Acceso — SATEC | Wamb Groups</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link rel="icon" href="/assets/icon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/theme.css">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif;
+      --font-display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif;
+      --l-bg: #eef2f7;
+      --l-blob1: rgba(16, 185, 110, .45);
+      --l-blob2: rgba(29, 78, 216, .42);
+      --l-blob3: rgba(14, 165, 233, .35);
+      --l-card: rgba(255, 255, 255, .72);
+      --l-card-border: rgba(255, 255, 255, .7);
+      --l-stroke: rgba(0, 0, 0, .08);
+      --l-text: #1b1b1b;
+      --l-muted: #5f6368;
+      --l-field: rgba(255, 255, 255, .82);
+      --l-field-border: rgba(0, 0, 0, .12);
+      --l-field-bottom: rgba(0, 0, 0, .42);
+      --l-accent: #0f7b4a;
+      --l-accent-hover: #0c6a40;
+    }
+    html[data-theme="dark"] {
+      --l-bg: #141820;
+      --l-blob1: rgba(16, 185, 110, .28);
+      --l-blob2: rgba(37, 99, 235, .32);
+      --l-blob3: rgba(14, 165, 233, .22);
+      --l-card: rgba(36, 40, 48, .68);
+      --l-card-border: rgba(255, 255, 255, .08);
+      --l-stroke: rgba(255, 255, 255, .08);
+      --l-text: #f3f3f3;
+      --l-muted: #a8adb4;
+      --l-field: rgba(255, 255, 255, .06);
+      --l-field-border: rgba(255, 255, 255, .1);
+      --l-field-bottom: rgba(255, 255, 255, .5);
+      --l-accent: #3ccf8e;
+      --l-accent-hover: #5ee0a5;
+    }
+    html, body { min-height: 100%; }
     body {
-      font-family: 'Inter', sans-serif;
-      color: var(--text);
-      min-height: 100vh;
-    }
-    .login-shell { min-height: 100vh; }
-    .brand-panel { display: none; }
-    .login-stage {
+      font-family: var(--font);
+      color: var(--l-text);
+      background: var(--l-bg);
       min-height: 100vh;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px 20px;
+      padding: 24px 16px;
+      overflow: hidden;
+      position: relative;
     }
-    .login-top {
-      width: 100%;
-      max-width: 460px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 16px;
+    /* Fondo tipo Windows 11: manchas de color difuminadas */
+    .backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+    .backdrop i { position: absolute; border-radius: 50%; filter: blur(90px); }
+    .backdrop i:nth-child(1) { width: 62vmax; height: 62vmax; left: -18vmax; top: -22vmax; background: var(--l-blob1); }
+    .backdrop i:nth-child(2) { width: 58vmax; height: 58vmax; right: -20vmax; bottom: -26vmax; background: var(--l-blob2); }
+    .backdrop i:nth-child(3) { width: 34vmax; height: 34vmax; right: 8vmax; top: -10vmax; background: var(--l-blob3); }
+
+    .theme-btn {
+      position: fixed; top: 16px; right: 16px; z-index: 2;
+      display: inline-flex; align-items: center; gap: 8px;
+      height: 32px; padding: 0 12px; border-radius: 6px;
+      border: 1px solid var(--l-stroke); background: var(--l-card);
+      backdrop-filter: blur(30px) saturate(1.4); -webkit-backdrop-filter: blur(30px) saturate(1.4);
+      color: var(--l-text); font: 500 12px var(--font); cursor: pointer;
     }
-    .style-row {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 18px;
+    .theme-btn:hover { background: var(--l-field); }
+
+    .card {
+      position: relative; z-index: 1;
+      width: 100%; max-width: 380px;
+      padding: 36px 32px 28px;
+      border-radius: 12px;
+      background: var(--l-card);
+      border: 1px solid var(--l-card-border);
+      box-shadow: 0 0 0 1px var(--l-stroke), 0 32px 64px rgba(0, 0, 0, .14), 0 2px 21px rgba(0, 0, 0, .08);
+      backdrop-filter: blur(40px) saturate(1.6);
+      -webkit-backdrop-filter: blur(40px) saturate(1.6);
     }
-    .style-row .style-label {
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: .04em;
-      text-transform: uppercase;
-      color: #5c6b78;
+    .brand { text-align: center; margin-bottom: 26px; }
+    .brand img { width: 64px; height: 64px; display: block; margin: 0 auto 14px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .18)); }
+    .brand h1 { font: 600 26px/1.15 var(--font-display); letter-spacing: -.01em; }
+    .brand p { margin-top: 4px; font-size: 13px; color: var(--l-muted); }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+    .input {
+      position: relative; display: flex; align-items: center;
+      background: var(--l-field);
+      border: 1px solid var(--l-field-border);
+      border-bottom-color: var(--l-field-bottom);
+      border-radius: 6px;
+      transition: background .12s;
     }
-    .style-picker {
-      display: flex;
-      gap: 6px;
-      padding: 4px;
-      border-radius: 999px;
-      background: #ffffff;
-      border: 1px solid #c9d5ce;
-      box-shadow: 0 4px 14px rgba(12, 32, 28, .08);
+    .input::after {
+      content: ""; position: absolute; left: -1px; right: -1px; bottom: -1px; height: 2px;
+      border-radius: 0 0 6px 6px; background: var(--l-accent);
+      transform: scaleX(0); transition: transform .15s ease;
     }
-    .style-picker button {
-      border: 0;
-      background: transparent;
-      color: #16324f;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 700;
-      padding: 8px 14px;
-      border-radius: 999px;
-      cursor: pointer;
+    .input:focus-within { background: var(--l-card); }
+    .input:focus-within::after { transform: scaleX(1); }
+    .input input {
+      flex: 1; min-width: 0; height: 38px; padding: 0 12px;
+      border: 0; outline: 0; background: transparent;
+      color: var(--l-text); font: 400 14px var(--font);
     }
-    .style-picker button[aria-pressed="true"] {
-      background: #16324f;
-      color: #ffffff;
-    }
-    .login-wrap { width: 100%; max-width: 440px; }
-    .login-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 28px;
-      padding: 32px 28px;
-      box-shadow: var(--shadow);
-    }
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 26px;
-    }
-    .logo-img {
-      width: 56px;
-      height: 56px;
-      border-radius: 16px;
-      object-fit: cover;
-      box-shadow: 0 8px 18px rgba(8, 40, 32, .22);
-    }
-    .logo h1 { font-size: 18px; font-weight: 800; line-height: 1.25; }
-    .logo p { font-size: 13px; color: var(--muted); margin-top: 4px; }
-    .form-group { margin-bottom: 16px; }
-    .form-group label {
-      display: block;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 6px;
-      font-weight: 600;
-    }
-    .form-group input {
-      width: 100%;
-      padding: 12px 14px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 15px;
-    }
-    .form-group input:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(8, 136, 48, 0.18);
-    }
-    .btn {
-      width: 100%;
-      padding: 12px 20px;
-      border: none;
-      border-radius: 14px;
-      font-family: inherit;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      background: linear-gradient(135deg, #088830, #0840a8);
-      color: #fff;
-      margin-top: 8px;
-    }
-    .btn:hover { filter: brightness(1.05); box-shadow: 0 8px 20px rgba(8, 64, 168, .22); }
-    .btn:focus-visible, .pwd-toggle:focus-visible, .style-picker button:focus-visible { outline: 3px solid rgba(14, 165, 233, .55); outline-offset: 2px; }
-    .btn { transition: filter .15s, box-shadow .15s; }
-    .pwd-wrap { position: relative; }
-    .pwd-wrap input { padding-right: 46px; }
+    .input input::placeholder { color: var(--l-muted); opacity: .8; }
     .pwd-toggle {
-      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-      width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent;
-      color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center;
+      width: 32px; height: 28px; margin-right: 4px; border: 0; border-radius: 4px;
+      background: transparent; color: var(--l-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
     }
-    .pwd-toggle:hover { background: var(--surface2); color: var(--text); }
-    .pwd-toggle svg { width: 18px; height: 18px; }
-    .pwd-toggle[aria-pressed="true"] { color: var(--accent); }
-    .caps-warn { display: none; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--warn); }
+    .pwd-toggle:hover { background: var(--l-stroke); color: var(--l-text); }
+    .pwd-toggle svg { width: 16px; height: 16px; }
+    .pwd-toggle[aria-pressed="true"] { color: var(--l-accent); }
+    .caps-warn { display: none; margin-top: 6px; font-size: 12px; color: #b45309; }
+    html[data-theme="dark"] .caps-warn { color: #fbbf24; }
     .caps-warn.show { display: block; }
-    .ver-tag { display: block; margin-top: 6px; font-size: 10px; letter-spacing: .06em; opacity: .75; }
-    .ver-tag:empty { display: none; }
-    @keyframes shake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); } 30%, 50%, 70% { transform: translateX(-4px); } 40%, 60% { transform: translateX(4px); } }
-    .login-card.shake { animation: shake .4s; }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn {
+      width: 100%; height: 38px; margin-top: 10px;
+      border: 1px solid rgba(0, 0, 0, .08); border-radius: 6px;
+      background: var(--l-accent); color: #fff;
+      font: 600 14px var(--font); cursor: pointer;
+      transition: background .12s;
+    }
+    html[data-theme="dark"] .btn { color: #06281a; }
+    .btn:hover { background: var(--l-accent-hover); }
+    .btn:disabled { opacity: .6; cursor: default; }
+    .btn:focus-visible, .pwd-toggle:focus-visible, .theme-btn:focus-visible { outline: 2px solid var(--l-text); outline-offset: 2px; }
+
     .alert {
-      padding: 12px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      margin-bottom: 16px;
-      display: none;
+      display: none; margin-bottom: 14px; padding: 10px 12px; border-radius: 6px;
+      font-size: 13px; background: rgba(196, 43, 28, .1); border: 1px solid rgba(196, 43, 28, .25); color: #c42b1c;
     }
+    html[data-theme="dark"] .alert { color: #ff99a4; background: rgba(255, 153, 164, .08); border-color: rgba(255, 153, 164, .22); }
     .alert.show { display: block; }
-    .alert-error {
-      background: var(--alert-error-bg);
-      border: 1px solid var(--alert-error-border);
-      color: var(--alert-error-text);
-    }
-    .hint {
-      margin-top: 20px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.6;
-      text-align: center;
-      overflow-wrap: anywhere;
-    }
-    .brand-kicker {
-      font-size: 11px;
-      letter-spacing: .14em;
-      font-weight: 800;
-      text-transform: uppercase;
-      color: rgba(248, 243, 232, .72);
-      margin-bottom: 8px;
-    }
-    .card-mast { display: none; }
 
-    /* Institucional: fotografía de fondo y tarjeta centrada */
-    body[data-login-style="institucional"] {
-      background:
-        linear-gradient(180deg, rgba(8, 32, 24, .62), rgba(8, 24, 48, .68)),
-        url('/assets/login-bg.jpg') center/cover no-repeat,
-        var(--bg);
-    }
+    .foot { margin-top: 22px; text-align: center; font-size: 11px; line-height: 1.6; color: var(--l-muted); }
+    .foot strong { color: var(--l-text); font-weight: 600; }
 
-    /* Clásico: formulario de entidad, sin fotografía */
-    body[data-login-style="clasico"] {
-      background:
-        radial-gradient(circle at top, rgba(184, 148, 74, .18), transparent 42%),
-        #f3efe4;
-      color: #1c2430;
-    }
-    html[data-theme="dark"] body[data-login-style="clasico"] {
-      background:
-        radial-gradient(circle at top, rgba(184, 148, 74, .16), transparent 40%),
-        #121820;
-      color: #f4f1e8;
-    }
-    body[data-login-style="clasico"] .style-row { margin-top: 4px; margin-bottom: 8px; }
-    body[data-login-style="clasico"] .login-card {
-      background: #fffdf8;
-      color: #1c2430;
-      border-radius: 4px;
-      border: 1px solid #c8b48a;
-      box-shadow: 0 0 0 6px rgba(22, 50, 79, .06), 0 18px 40px rgba(28, 36, 48, .08);
-      padding: 0 0 28px;
-    }
-    html[data-theme="dark"] body[data-login-style="clasico"] .login-card {
-      background: #1a222c;
-      color: #f4f1e8;
-      border-color: #8d7344;
-    }
-    body[data-login-style="clasico"] .card-mast {
-      display: block;
-      background: #16324f;
-      color: #f8f3e8;
-      padding: 22px 28px 18px;
-      border-bottom: 3px solid #c4a04a;
-    }
-    body[data-login-style="clasico"] .card-mast h1 {
-      font-family: 'Source Serif 4', Georgia, serif;
-      font-size: 22px;
-      font-weight: 700;
-    }
-    body[data-login-style="clasico"] .card-mast p { color: rgba(248, 243, 232, .78); }
-    body[data-login-style="clasico"] .card-body { padding: 22px 28px 0; }
-    body[data-login-style="clasico"] .logo { display: none; }
-    body[data-login-style="clasico"] .form-group input {
-      background: transparent;
-      border: 0;
-      border-bottom: 1px solid #c8b48a;
-      border-radius: 0;
-      color: inherit;
-      padding-left: 0;
-    }
-    body[data-login-style="clasico"] .btn {
-      border-radius: 2px;
-      background: #16324f;
-      letter-spacing: .02em;
-    }
-    body[data-login-style="clasico"] .hint { margin-left: 28px; margin-right: 28px; }
-
-    /* Moderno: panel de marca a la izquierda y formulario a la derecha */
-    body[data-login-style="moderno"] { background: #0e1726; }
-    body[data-login-style="moderno"] .login-shell {
-      display: grid;
-      grid-template-columns: minmax(280px, 42%) 1fr;
-    }
-    body[data-login-style="moderno"] .brand-panel {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 48px 40px;
-      color: #f4f7fb;
-      background:
-        radial-gradient(circle at 20% 15%, rgba(56, 189, 120, .35), transparent 36%),
-        linear-gradient(165deg, #0b3b2c 0%, #10233f 58%, #0b1730 100%);
-    }
-    body[data-login-style="moderno"] .brand-mark {
-      width: 84px;
-      height: 84px;
-      border-radius: 24px;
-      object-fit: cover;
-      box-shadow: 0 16px 40px rgba(0,0,0,.28);
-    }
-    body[data-login-style="moderno"] .brand-panel h2 {
-      font-size: 34px;
-      line-height: 1.15;
-      margin: 22px 0 10px;
-      max-width: 12ch;
-      overflow-wrap: break-word;
-    }
-    body[data-login-style="moderno"] .brand-panel .lead {
-      color: rgba(244, 247, 251, .78);
-      font-size: 15px;
-      max-width: 34ch;
-      line-height: 1.5;
-    }
-    body[data-login-style="moderno"] .brand-points {
-      margin-top: 28px;
-      display: grid;
-      gap: 10px;
-      font-size: 14px;
-    }
-    body[data-login-style="moderno"] .brand-points span {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
-    body[data-login-style="moderno"] .brand-points i {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #d4b15a;
-      display: inline-block;
-    }
-    body[data-login-style="moderno"] .brand-foot {
-      font-size: 12px;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      color: rgba(244, 247, 251, .62);
-    }
-    body[data-login-style="moderno"] .login-stage {
-      background: var(--bg);
-      justify-content: center;
-    }
-    body[data-login-style="moderno"] .login-card {
-      border-radius: 20px;
-      box-shadow: none;
-    }
-    body[data-login-style="moderno"] .logo { display: none; }
-
-    @media (max-width: 860px) {
-      body[data-login-style="moderno"] .login-shell { display: block; }
-      body[data-login-style="moderno"] .brand-panel,
-      body[data-login-style="moderno"] .login-stage { min-width: 0; }
-      body[data-login-style="moderno"] .brand-panel { padding: 28px 22px 22px; }
-      body[data-login-style="moderno"] .brand-panel h2 { font-size: 26px; max-width: 16ch; }
-      body[data-login-style="moderno"] .brand-points { display: none; }
-      body[data-login-style="moderno"] { background: var(--bg); }
-      body[data-login-style="moderno"] .login-stage { min-height: auto; padding: 12px 12px 28px; width: 100%; }
-    }
-    @media (max-width: 480px) {
-      .login-stage { padding: 16px 12px 28px; }
-      .login-card, .login-wrap, .login-top { max-width: 100%; }
-      .login-card { padding: 24px 20px; }
-      body[data-login-style="clasico"] .login-card { padding: 0 0 20px; }
-      body[data-login-style="clasico"] .card-mast,
-      body[data-login-style="clasico"] .card-body { padding-left: 20px; padding-right: 20px; }
-      body[data-login-style="clasico"] .hint { margin-left: 20px; margin-right: 20px; }
-      .logo h1 { font-size: 16px; }
-      .style-picker button { padding: 7px 8px; }
-    }
+    @keyframes shake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); } 30%, 50%, 70% { transform: translateX(-4px); } 40%, 60% { transform: translateX(4px); } }
+    .card.shake { animation: shake .4s; }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+    .card { animation: rise .35s cubic-bezier(.1, .9, .2, 1); }
+    @media (max-width: 420px) { .card { padding: 28px 20px 22px; } }
   </style>
 </head>
-<body data-login-style="institucional">
-  <div class="login-shell">
-    <aside class="brand-panel">
-      <div>
-        <img class="brand-mark" src="/assets/icon.png" alt="SATEC">
-        <h2>Control de asistencia de la entidad</h2>
-        <p class="lead">Relojes, horarios, tardanzas y reportes en un solo escritorio.</p>
-        <div class="brand-points">
-          <span><i></i> Marcaciones por sede</span>
-          <span><i></i> Regímenes y horarios</span>
-          <span><i></i> Reportes para recursos humanos</span>
-        </div>
-      </div>
-      <div class="brand-foot" data-brand>Wamb Groups</div>
-    </aside>
-    <div class="login-stage">
-      <div class="login-top">
-        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Cambiar tema">
-          <span id="theme-icon">🌙</span>
-          <span id="theme-label">Oscuro</span>
-        </button>
-      </div>
-      <div class="login-wrap">
-        <div class="login-card">
-          <div class="card-mast">
-            <div class="brand-kicker">Acceso institucional</div>
-            <h1>SATEC</h1>
-            <p>Sistema de Reporte de Asistencia y Control</p>
-          </div>
-          <div class="card-body">
-            <div class="style-row">
-              <span class="style-label">Estilo de acceso</span>
-              <div class="style-picker" role="group" aria-label="Estilo de la pantalla de acceso">
-                <button type="button" data-style="institucional" aria-pressed="true">Institucional</button>
-                <button type="button" data-style="clasico" aria-pressed="false">Clásico</button>
-                <button type="button" data-style="moderno" aria-pressed="false">Moderno</button>
-              </div>
-            </div>
-            <div class="logo">
-              <img class="logo-img" src="/assets/icon.png" alt="SATEC">
-              <div>
-                <h1>SATEC — Sistema de Asistencia Técnico</h1>
-                <p>Aplicación de escritorio para la entidad</p>
-              </div>
-            </div>
-            <div class="alert alert-error" id="login-error"></div>
-            <form id="login-form">
-              <div class="form-group">
-                <label for="username">Usuario</label>
-                <input id="username" name="username" autocomplete="username" required placeholder="Tu usuario">
-              </div>
-              <div class="form-group">
-                <label for="password">Contraseña</label>
-                <div class="pwd-wrap">
-                  <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="••••••••">
-                  <button type="button" class="pwd-toggle" id="pwd-toggle" aria-label="Mostrar contraseña" title="Mostrar contraseña" aria-pressed="false">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-                  </button>
-                </div>
-                <div class="caps-warn" id="caps-warn">⚠ Bloq Mayús está activado</div>
-              </div>
-              <button class="btn" type="submit" id="login-btn">Ingresar al sistema</button>
-            </form>
-            <div class="hint">
-              Acceso restringido al personal autorizado.<br>
-              Si olvidaste tu contraseña, contacta al administrador del sistema.<br>
-              <strong style="color:inherit;display:inline-block;margin-top:8px">Autor: <span data-brand>Wamb Groups</span></strong>
-              <span class="ver-tag" id="ver-tag"></span>
-            </div>
-          </div>
-        </div>
-      </div>
+<body>
+  <div class="backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <button class="theme-btn" id="theme-toggle" type="button" aria-label="Cambiar tema">
+    <span id="theme-icon">🌙</span><span id="theme-label">Oscuro</span>
+  </button>
+
+  <main class="card">
+    <div class="brand">
+      <img src="/assets/icon.png" alt="">
+      <h1>SATEC</h1>
+      <p>Control de asistencia</p>
     </div>
-  </div>
+
+    <div class="alert" id="login-error" role="alert"></div>
+
+    <form id="login-form">
+      <div class="field">
+        <label for="username">Usuario</label>
+        <div class="input"><input id="username" name="username" autocomplete="username" required placeholder="Tu usuario"></div>
+      </div>
+      <div class="field">
+        <label for="password">Contraseña</label>
+        <div class="input">
+          <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Tu contraseña">
+          <button type="button" class="pwd-toggle" id="pwd-toggle" aria-label="Mostrar contraseña" title="Mostrar contraseña" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="caps-warn" id="caps-warn">Bloq Mayús está activado</div>
+      </div>
+      <button class="btn" type="submit" id="login-btn">Iniciar sesión</button>
+    </form>
+
+    <div class="foot">
+      Acceso solo para personal autorizado. ¿Olvidaste tu contraseña? Contacta al administrador.<br>
+      <strong data-brand>Wamb Groups</strong> <span id="ver-tag"></span>
+    </div>
+  </main>
 
   <script>
-    const STYLE_KEY = 'satec-login-style';
-
     function applyTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
       localStorage.setItem('sca-theme', theme);
       const isDark = theme === 'dark';
-      document.getElementById('theme-icon').textContent = isDark ? '🌙' : '☀️';
-      document.getElementById('theme-label').textContent = isDark ? 'Oscuro' : 'Claro';
+      document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('theme-label').textContent = isDark ? 'Claro' : 'Oscuro';
     }
-
     function toggleTheme() {
       const current = document.documentElement.getAttribute('data-theme') || 'light';
       applyTheme(current === 'dark' ? 'light' : 'dark');
     }
-
-    function applyLoginStyle(style) {
-      const allowed = ['institucional', 'clasico', 'moderno'];
-      if (!allowed.includes(style)) style = 'institucional';
-      document.body.setAttribute('data-login-style', style);
-      localStorage.setItem(STYLE_KEY, style);
-      document.querySelectorAll('.style-picker button').forEach(btn => {
-        btn.setAttribute('aria-pressed', btn.dataset.style === style ? 'true' : 'false');
-      });
-    }
-
     applyTheme(localStorage.getItem('sca-theme') || 'light');
-    const estiloUrl = new URLSearchParams(location.search).get('estilo');
-    applyLoginStyle(estiloUrl || localStorage.getItem(STYLE_KEY) || 'institucional');
     document.getElementById('theme-toggle').onclick = toggleTheme;
-    document.querySelectorAll('.style-picker button').forEach(btn => {
-      btn.onclick = () => applyLoginStyle(btn.dataset.style);
-    });
 
     fetch('/api/auth/status', { credentials: 'same-origin' })
       .then(res => res.ok ? res.json() : null)
       .then(info => {
-        if (info && info.version) document.getElementById('ver-tag').textContent = `Versión ${info.version}`;
-        if (!info || !info.author) return;
+        if (!info) return;
+        if (info.version) document.getElementById('ver-tag').textContent = `· v${info.version}`;
+        if (!info.author) return;
         document.querySelectorAll('[data-brand]').forEach(el => { el.textContent = info.author; });
         document.title = `Acceso — SATEC | ${info.author}`;
       })
@@ -485,7 +245,7 @@
       const errEl = document.getElementById('login-error');
       errEl.classList.remove('show');
       btn.disabled = true;
-      btn.textContent = 'Verificando...';
+      btn.textContent = 'Verificando…';
       try {
         const res = await fetch('/api/auth/login', {
           method: 'POST',
@@ -493,7 +253,7 @@
           credentials: 'same-origin',
           body: JSON.stringify({
             username: document.getElementById('username').value.trim(),
-            password: document.getElementById('password').value,
+            password: pwdInput.value,
           }),
         });
         if (!res.ok) {
@@ -504,16 +264,15 @@
       } catch (err) {
         errEl.textContent = err.message;
         errEl.classList.add('show');
-        const card = document.querySelector('.login-card');
+        const card = document.querySelector('.card');
         card.classList.remove('shake');
         void card.offsetWidth;
         card.classList.add('shake');
-        const pwd = document.getElementById('password');
-        pwd.select();
-        pwd.focus();
+        pwdInput.select();
+        pwdInput.focus();
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Ingresar al sistema';
+        btn.textContent = 'Iniciar sesión';
       }
     };
   </script>

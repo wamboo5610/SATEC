@@ -2,7 +2,7 @@
 
 APP_NAME = "SATEC"
 APP_TITLE = "Sistema de Reporte de Asistencia y Control"
-APP_VERSION = "2.10.0"
+APP_VERSION = "2.11.0"
 AUTHOR = "Wamb Groups"
 ORGANIZATION = "Wamb Groups"
 WINDOW_TITLE = f"{APP_NAME} — {APP_TITLE}  |  {AUTHOR}"
